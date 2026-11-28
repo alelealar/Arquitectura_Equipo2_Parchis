@@ -1,5 +1,6 @@
 package Dominio;
 
+import ENUM.ColorJugador;
 import ENUM.EstadoFicha;
 import ENUM.EstadoPartida;
 import Modelo.IObserver;
@@ -54,7 +55,10 @@ public class Partida implements IPartida {
 
     /** Referencia a la vista suscrita para recibir notificaciones (Patrón Observer). */
     private IObserver vistaSuscrita;
-
+    
+    /** Preferencias de colores establecidas por los jugadores.*/
+    private final List<PreferenciaColor> preferencias = new ArrayList<>();
+    private List<Jugador> jugadores;
     private List<Ficha> fichasDisponibles;
 
     public Partida(Long idPartida, List<Jugador> jugadores) {
@@ -72,7 +76,7 @@ public class Partida implements IPartida {
         this.tablero = new Tablero(this.configuracionPartida);
         this.ordenJugadores = (jugadores != null) ? new ArrayList<>(jugadores) : new ArrayList<>();
         this.marcador = new HashMap<>();
-
+        this.jugadores = (jugadores != null) ? new ArrayList<>(jugadores) : new ArrayList<>();
         long contadorIdFicha = 1L;
         for (Jugador jugador : ordenJugadores) {
             marcador.put(jugador, 0);
@@ -555,4 +559,229 @@ public class Partida implements IPartida {
     public void setResultadoDado(int resultadoDado) {
         this.resultadoDado = resultadoDado;
     }
+    
+    //Caso de Uso - Configurar Usuario
+    
+    /**
+     * Registra el nombre de un jugador de la partida.
+     *
+     * @param idJugador Identificador del jugador.
+     * @param nombre Nombre que desea registrar.
+     * @return true si el nombre fue registrado correctamente.
+     */
+    public boolean registrarNombreJugador(Long idJugador, String nombre) {
+        if (!puedeConfigurarUsuario()) {
+            return false;
+        }
+        if (nombre == null || nombre.isBlank()) {
+            return false;
+        }
+        Jugador jugador = buscarJugador(idJugador);
+        if (jugador == null) {
+            return false;
+        }
+        jugador.setNombre(nombre.trim());
+        return true;
+    }
+    
+    /**
+     * Verifica si el nombre está siendo utilizado por otro jugador dentro de la
+     * partida.
+     *
+     * @param nombre Nombre que se desea registrar.
+     * @param idJugador Identificador del jugador que realiza la solicitud.
+     * @return true si otro jugador utiliza el nombre, false en caso contrario.
+     */
+    public boolean estaNombreOcupado(String nombre, Long idJugador) {
+
+        if (nombre == null || nombre.isBlank()) {
+            return false;
+        }
+
+        for (Jugador jugador : jugadores) {
+
+            if (!java.util.Objects.equals(
+                    jugador.getIdJugador(), idJugador)
+                    && jugador.getNombre() != null
+                    && jugador.getNombre().trim()
+                            .equalsIgnoreCase(nombre.trim())) {
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+    
+    /**
+    * Busca un jugador de la partida mediante su identificador.
+    *
+    * @param idJugador Identificador del jugador.
+    * @return Jugador encontrado o null si no existe.
+    */
+   public Jugador buscarJugador(Long idJugador) {
+       if (ordenJugadores == null || idJugador == null) {
+           return null;
+       }
+       for (Jugador jugador : ordenJugadores) {
+           if (Objects.equals(jugador.getIdJugador(), idJugador)) {
+               return jugador;
+           }
+       }
+       return null;
+   }
+   
+    /**
+     * Verifica si un avatar está siendo utilizado por otro jugador.
+     *
+     * @param avatar Avatar que se desea seleccionar.
+     * @param idJugador Identificador del jugador que configura.
+     * @return true si el avatar está ocupado.
+     */
+    public boolean estaAvatarOcupado(Avatar avatar, Long idJugador) {
+        if (avatar == null || ordenJugadores == null) {
+            return false;
+        }
+        for (Jugador jugador : ordenJugadores) {
+            if (!Objects.equals(jugador.getIdJugador(), idJugador)
+                    && Objects.equals(jugador.getAvatar(), avatar.getImagen())) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    /**
+     * Verifica si un color ya fue seleccionado por el jugador origen para
+     * representar a otro jugador.
+     *
+     * @param color Color que se desea seleccionar.
+     * @param idJugadorOrigen Identificador del jugador que configura.
+     * @param idJugadorObjetivo Identificador del jugador objetivo.
+     * @return true si el color ya está ocupado en sus preferencias.
+     */
+    public boolean estaColorOcupado(ColorJugador color, Long idJugadorOrigen, Long idJugadorObjetivo) {
+        for (PreferenciaColor preferencia : preferencias) {
+            if (Objects.equals(preferencia.getJugadorOrigen().getIdJugador(),idJugadorOrigen) 
+                    && !Objects.equals(preferencia.getJugadorObjetivo().getIdJugador(), idJugadorObjetivo)
+                    && preferencia.getColorDeseado() == color) {
+                return true;
+            }
+        }
+        return false;
+    }
+    
+    /**
+     * Registra o actualiza una preferencia de color.
+     *
+     * @param preferencia Preferencia que se desea almacenar.
+     * @return true si la preferencia fue registrada correctamente.
+     */
+    public boolean agregarPreferenciaColor(PreferenciaColor preferencia) {
+        if (estadoPartida != EstadoPartida.EN_ESPERA
+                || preferencia == null
+                || preferencia.getJugadorOrigen() == null
+                || preferencia.getJugadorObjetivo() == null
+                || preferencia.getColorDeseado() == null) {
+            return false;
+        }
+        Long idOrigen = preferencia.getJugadorOrigen().getIdJugador();
+        Long idObjetivo = preferencia.getJugadorObjetivo().getIdJugador();
+        Jugador origen = buscarJugador(idOrigen);
+        Jugador objetivo = buscarJugador(idObjetivo);
+        if (origen == null || objetivo == null) {
+            return false;
+        }
+        if (estaColorOcupado(preferencia.getColorDeseado(), idOrigen, idObjetivo)) {
+            return false;
+        }
+        for (PreferenciaColor existente : preferencias) {
+            if (Objects.equals(existente.getJugadorOrigen().getIdJugador(), idOrigen) 
+                    && Objects.equals(existente.getJugadorObjetivo().getIdJugador(),idObjetivo)) {
+                existente.setColorDeseado(preferencia.getColorDeseado());
+                return true;
+            }
+        }
+        preferencias.add(new PreferenciaColor(origen, objetivo, preferencia.getColorDeseado()));
+
+        return true;
+    }
+    
+    /**
+     * Obtiene exclusivamente las preferencias establecidas por un jugador
+     * determinado.
+     *
+     * @param idJugadorOrigen Identificador del jugador origen.
+     * @return Lista de sus preferencias de colores.
+     */
+    public List<PreferenciaColor> obtenerPreferenciasColor(Long idJugadorOrigen) {
+        List<PreferenciaColor> resultado = new ArrayList<>();
+        for (PreferenciaColor preferencia : preferencias) {
+            if (Objects.equals( preferencia.getJugadorOrigen().getIdJugador(),idJugadorOrigen)) {
+                resultado.add(new PreferenciaColor(
+                        preferencia.getJugadorOrigen(),
+                        preferencia.getJugadorObjetivo(),
+                        preferencia.getColorDeseado()));
+            }
+        }
+        return resultado;
+    }
+    
+    /**
+     * Verifica si todavía está permitido modificar la configuración de los
+     * jugadores.
+     *
+     * @return true si la partida se encuentra en espera.
+     */
+    public boolean puedeConfigurarUsuario() {
+        return estadoPartida == EstadoPartida.EN_ESPERA;
+    }
+    
+    /**
+     * Reemplaza las preferencias de colores de un jugador, sin modificar las
+     * preferencias de los demás jugadores.
+     *
+     * @param idJugadorOrigen Identificador del jugador origen.
+     * @param nuevasPreferencias Nuevas preferencias de colores.
+     * @return true si se guardaron correctamente.
+     */
+    public boolean reemplazarPreferenciasColor(
+            Long idJugadorOrigen,
+            List<PreferenciaColor> nuevasPreferencias) {
+        if (!puedeConfigurarUsuario()
+                || buscarJugador(idJugadorOrigen) == null
+                || nuevasPreferencias == null) {
+            return false;
+        }
+        Set<ColorJugador> coloresUtilizados = new HashSet<>();
+        Set<Long> jugadoresObjetivo = new HashSet<>();
+        List<PreferenciaColor> preferenciasValidadas = new ArrayList<>();
+        for (PreferenciaColor preferencia : nuevasPreferencias) {
+            if (preferencia == null
+                    || preferencia.getJugadorOrigen() == null
+                    || preferencia.getJugadorObjetivo() == null
+                    || preferencia.getColorDeseado() == null) {
+                return false;
+            }
+            Long idOrigen = preferencia.getJugadorOrigen().getIdJugador();
+            Long idObjetivo = preferencia.getJugadorObjetivo().getIdJugador();
+            if (!Objects.equals(idOrigen, idJugadorOrigen)
+                    || buscarJugador(idObjetivo) == null
+                    || !coloresUtilizados.add(preferencia.getColorDeseado())
+                    || !jugadoresObjetivo.add(idObjetivo)) {
+                return false;
+            }
+            preferenciasValidadas.add(new PreferenciaColor(
+                    buscarJugador(idOrigen),
+                    buscarJugador(idObjetivo),
+                    preferencia.getColorDeseado()));
+        }
+        preferencias.removeIf(preferencia
+                -> Objects.equals(
+                        preferencia.getJugadorOrigen().getIdJugador(),
+                        idJugadorOrigen));
+        preferencias.addAll(preferenciasValidadas);
+        return true;
+    }
+    
 }

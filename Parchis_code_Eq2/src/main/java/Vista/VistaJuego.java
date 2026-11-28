@@ -177,7 +177,56 @@ public class VistaJuego extends JFrame implements IObserver {
             panelTablero.iniciarAnimacionMovimiento();
         }
     }
-
+    
+    /**
+     * Convierte un color de jugador a su representación gráfica.
+     *
+     * @param color Color seleccionado por el usuario.
+     * @return Color correspondiente de Java AWT.
+     */
+    private Color convertirColor(ColorJugador color) {
+        if (color == null) {
+            return Color.GRAY;
+        }
+        return switch (color) {
+            case ROJO ->
+                new Color(192, 18, 18);
+            case NARANJA ->
+                new Color(255, 128, 0);
+            case AMARILLO ->
+                new Color(214, 206, 0);
+            case VERDE ->
+                new Color(78, 138, 36);
+            case MENTA ->
+                new Color(0, 230, 170);
+            case AZUL ->
+                new Color(46, 98, 179);
+            case MORADO ->
+                new Color(128, 0, 255);
+            case ROSA ->
+                new Color(255, 38, 146);
+        };
+    }
+    
+    /**
+     * Aplica las preferencias visuales del usuario local sin modificar los
+     * colores lógicos de la partida.
+     *
+     * @param preferencias Colores seleccionados para cada jugador.
+     */
+    public void aplicarPreferenciasColor( Map<Long, ColorJugador> preferencias) {
+        if (modelo == null || preferencias == null || modelo.getOrdenJugadores() == null) {
+            return;
+        }
+        for (Jugador jugador : modelo.getOrdenJugadores()) {
+            ColorJugador colorPreferido = preferencias.get(jugador.getIdJugador());
+            if (colorPreferido != null) {
+                cambiarColorVisualJugador(jugador.getColor(), convertirColor(colorPreferido));
+            }
+        }
+        repaint();
+    }
+    
     private class PanelTablero extends JPanel {
 
         private final Map<Integer, Rectangle2D> rectCasillas = new HashMap<>();
