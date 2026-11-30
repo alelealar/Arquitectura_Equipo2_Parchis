@@ -13,22 +13,6 @@ import java.util.Scanner;
 
 /**
  * Arranca el caso de uso "Conectarse a partida" en consola.
- *
- * Todo lo que todavía no existe (servidor, sockets, anfitrión y demás jugadores)
- * está simulado: se levanta un {@link ServidorSimulado} que "escucha" en
- * {@value ServidorSimulado#HOST}:{@value ServidorSimulado#PUERTO} y el nombre de usuario del
- * jugador está definido de antemano (precondición 2).
- *
- * Hay dos simulaciones:
- * 1. Ya existe una partida con tres jugadores y el usuario entra como el último (el cuarto).
- *    El anfitrión simulado acepta la solicitud después de unos segundos y la partida inicia.
- * 2. El usuario crea la partida: se inicia el servidor, entra automáticamente como anfitrión
- *    y le van llegando solicitudes de otros jugadores que acepta o rechaza. Al final puede
- *    empezar la partida con los jugadores que lograron entrar.
- *
- * En ambos casos la partida se juega con el flujo de prueba en consola de {@link JuegoEnConsola}.
- *
- * @author Equipo 2
  */
 public class ConectarPartidaEnConsola {
 
@@ -81,15 +65,11 @@ public class ConectarPartidaEnConsola {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Simulación 1: entrar a una partida existente como el último jugador
-    // ------------------------------------------------------------------
+    // Simulación: entrar a una partida existente como el último jugador
 
     private void simularEntradaComoUltimoJugador() {
         ServidorSimulado servidor = new ServidorSimulado();
 
-        // Sala previa: tres jugadores simulados. Quedan en modo silencioso (no se ve su perspectiva)
-        // y el anfitrión tarda unos segundos en aceptar la solicitud del usuario.
         for (String nombre : JUGADORES_SIMULADOS) {
             ClienteSimulado cliente = new ClienteSimulado(nombre, servidor, entrada);
             cliente.setModoSilencioso(true);
@@ -115,9 +95,7 @@ public class ConectarPartidaEnConsola {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Simulación 2: crear la partida como anfitrión
-    // ------------------------------------------------------------------
+    // Simulación crear la partida como anfitrión
 
     private void simularCreacionDePartida() {
         ServidorSimulado servidor = new ServidorSimulado();
@@ -155,7 +133,7 @@ public class ConectarPartidaEnConsola {
 
     /**
      * Al final de la simulación 2 el anfitrión puede empezar la partida con los
-     * jugadores que lograron entrar (los rechazados no participan).
+     * jugadores que lograron entrar
      */
     private void menuEmpezarPartida(ModeloCliente modelo) {
         while (true) {
@@ -181,10 +159,6 @@ public class ConectarPartidaEnConsola {
             System.out.println("Opción no válida.");
         }
     }
-
-    // ------------------------------------------------------------------
-    // Utilidades
-    // ------------------------------------------------------------------
 
     private VistaConexionConsola nuevaVista(ModeloCliente modelo, ServidorSimulado servidor) {
         ControlConexion controlador = new ControlConexion(modelo, servidor);
