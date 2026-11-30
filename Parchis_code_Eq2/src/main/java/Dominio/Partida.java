@@ -57,6 +57,9 @@ public class Partida implements IPartida {
 
     private List<Ficha> fichasDisponibles;
 
+    /** Jugador anfitrión de la partida (el primero en conectarse). */
+    private Jugador anfitrion;
+
     public Partida(Long idPartida, List<Jugador> jugadores) {
         this(idPartida, jugadores, new ConfiguracionPartida());
     }
@@ -93,8 +96,60 @@ public class Partida implements IPartida {
         this.fichasDisponibles = new LinkedList<>();
     }
 
+    /**
+     * Crea una partida vacía en estado EN_ESPERA, lista para recibir jugadores
+     * (sala de espera). El tablero se construye hasta que la partida inicie.
+     *
+     * @param idPartida Identificador único de la partida.
+     */
     public Partida(Long idPartida) {
         this.idPartida = idPartida;
+        this.estadoPartida = EstadoPartida.EN_ESPERA;
+        this.configuracionPartida = new ConfiguracionPartida();
+        this.ordenJugadores = new ArrayList<>();
+        this.marcador = new HashMap<>();
+        this.fichasDisponibles = new LinkedList<>();
+    }
+
+    /**
+     * Registra un jugador en la partida, en orden de llegada.
+     *
+     * @param jugador El jugador que se une a la partida.
+     */
+    public void agregarJugador(Jugador jugador) {
+        ordenJugadores.add(jugador);
+        marcador.put(jugador, 0);
+    }
+
+    /**
+     * Indica si ya existe un jugador con ese nombre dentro de la partida
+     * (sin distinguir mayúsculas de minúsculas).
+     *
+     * @param nombre Nombre que se desea verificar.
+     * @return true si el nombre ya está en uso.
+     */
+    public boolean existeNombre(String nombre) {
+        for (Jugador jugador : ordenJugadores) {
+            if (jugador.getNombre().equalsIgnoreCase(nombre)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return la lista de jugadores registrados en la partida, en orden de llegada.
+     */
+    public List<Jugador> getJugadores() {
+        return ordenJugadores;
+    }
+
+    public Jugador getAnfitrion() {
+        return anfitrion;
+    }
+
+    public void setAnfitrion(Jugador anfitrion) {
+        this.anfitrion = anfitrion;
     }
 
     @Override

@@ -14,11 +14,20 @@ public class VistaConsola implements IObserver{
     private final IPartida modelo;
     private final ControlPartida controlador;
 
-    private final Scanner entrada = new Scanner(System.in);
+    private final Scanner entrada;
 
     public VistaConsola(IPartida modelo, ControlPartida controlador) {
+        this(modelo, controlador, new Scanner(System.in));
+    }
+
+    /**
+     * Permite compartir la entrada de consola con otras vistas (por ejemplo, la de
+     * "Conectarse a partida") para que no se pierda lo que el usuario escribe.
+     */
+    public VistaConsola(IPartida modelo, ControlPartida controlador, Scanner entrada) {
         this.controlador = controlador;
         this.modelo = modelo;
+        this.entrada = entrada;
     }
 
     public void iniciar() {

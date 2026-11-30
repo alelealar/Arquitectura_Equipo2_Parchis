@@ -10,6 +10,7 @@ import ENUM.EstadoPartida;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 /**
  *
@@ -18,8 +19,18 @@ import java.util.List;
 public class JuegoEnConsola {
 
     public void iniciar() {
-        // Crear lista de jugadores y configuración
-        List<Jugador> jugadores = crearJugadores();
+        iniciar(crearJugadores(), new Scanner(System.in));
+    }
+
+    /**
+     * Inicia la partida en consola con los jugadores indicados (por ejemplo, los que
+     * se conectaron a la sala de espera en el caso de uso "Conectarse a partida").
+     *
+     * @param jugadores Jugadores de la partida, en orden de turno.
+     * @param entrada   Entrada de consola que usará la vista.
+     */
+    public void iniciar(List<Jugador> jugadores, Scanner entrada) {
+        // Configuración
         ConfiguracionPartida configuracion = new ConfiguracionPartida(4, 4, 5, 5);
 
         // Crear partida (ya construye el tablero y asigna el primer turno automáticamente)
@@ -29,7 +40,7 @@ public class JuegoEnConsola {
         // Creamos el controlador al que se va dirigir la vista
         ControlPartida controlador = new ControlPartida(partida);
         // Creamos la vista que en este caso sera en consola y le agregamos el modelo y el controlador
-        VistaConsola vista = new VistaConsola(partida, controlador);
+        VistaConsola vista = new VistaConsola(partida, controlador, entrada);
 
         // Agregamos la vista a la lista de subscriptores del modelo
         partida.agregarObserver(vista);
