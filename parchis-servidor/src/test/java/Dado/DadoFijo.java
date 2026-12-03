@@ -1,4 +1,4 @@
-package DatosNecesariosPruebaDado;
+package Dado;
 
 import com.eq2.parchis.servidor.Dados.IDado;
 

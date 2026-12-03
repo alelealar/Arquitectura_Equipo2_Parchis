@@ -1,6 +1,6 @@
 package PruebasDominio;
 
-import DatosNecesariosPruebaDado.DadoFijo;
+import Dado.DadoFijo;
 import com.eq2.parchis.servidor.dominio.*;
 import com.eq2.parchis.comunes.enums.ColorJugador;
 import com.eq2.parchis.comunes.enums.EstadoFicha;
