@@ -52,8 +52,8 @@ import com.eq2.parchis.servidor.gestores.GestorTurno;
 import com.eq2.parchis.servidor.gestores.IGestorDado;
 import com.eq2.parchis.servidor.gestores.GestorDado;
 
-import com.eq2.parchis.servidor.fachada.IFachadaServidor;
-import com.eq2.parchis.servidor.fachada.FachadaServidor;
+import com.eq2.parchis.servidor.mediador.IMediadorServidor;
+import com.eq2.parchis.servidor.mediador.MediadorServidor;
 
 import com.eq2.parchis.servidor.eventos.ManejadorEventosServidor;
 
@@ -88,7 +88,7 @@ public class ServidorMain {
         IGestorDado gestorDado = new GestorDado();
 
         // 5. Instanciar la fachada.
-        IFachadaServidor fachada = new FachadaServidor(gestorTurno, gestorDado, partidas);
+        IMediadorServidor fachada = new MediadorServidor(gestorTurno, gestorDado, partidas);
 
         // 6. Instanciar el manejador de eventos.
         ManejadorEventosServidor manejador = new ManejadorEventosServidor(bus, fachada, registroConexiones);

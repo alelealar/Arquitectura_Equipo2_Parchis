@@ -1,4 +1,4 @@
-package com.eq2.parchis.servidor.fachada;
+package com.eq2.parchis.servidor.mediador;
 
 import com.eq2.parchis.comunes.dtos.DadoLanzadoDTO;
 import com.eq2.parchis.comunes.dtos.FichaDTO;
@@ -21,14 +21,14 @@ import java.util.Objects;
  * Fachada que coordina las operaciones
  * de los gestores del servidor.
  */
-public class FachadaServidor implements IFachadaServidor {
+public class MediadorServidor implements IMediadorServidor {
 
     private final IGestorTurno gestorTurno;
     private final IGestorDado gestorDado;
 
     private final Map<Long, Partida> partidas;
 
-    public FachadaServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
+    public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
         this.gestorTurno = Objects.requireNonNull(gestorTurno);
         this.gestorDado = Objects.requireNonNull(gestorDado);
         this.partidas = Objects.requireNonNull(partidas);

@@ -13,7 +13,7 @@ import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 
-import com.eq2.parchis.servidor.fachada.IFachadaServidor;
+import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 
 import com.eq2.parchis.servidor.red.RegistroConexiones;
@@ -29,10 +29,10 @@ import java.util.Objects;
 public class ManejadorEventosServidor implements ISubscriptor {
 
     private final IBusEventos bus;
-    private final IFachadaServidor fachada;
+    private final IMediadorServidor fachada;
     private final RegistroConexiones registroConexiones;
 
-    public ManejadorEventosServidor(IBusEventos bus, IFachadaServidor fachada, RegistroConexiones registroConexiones) {
+    public ManejadorEventosServidor(IBusEventos bus, IMediadorServidor fachada, RegistroConexiones registroConexiones) {
         this.bus = Objects.requireNonNull(bus);
         this.fachada = Objects.requireNonNull(fachada);
         this.registroConexiones = Objects.requireNonNull(registroConexiones);
