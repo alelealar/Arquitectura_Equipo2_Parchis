@@ -5,6 +5,8 @@ import com.eq2.parchis.comunes.dtos.FichaDTO;
 import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
 import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
+import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.SalaDTO;
 
 import java.util.List;
 
@@ -34,4 +36,21 @@ public interface IModeloCliente {
     String getUltimoError();
     boolean esMiTurno();
     boolean puedeLanzarDado();
+
+    // H3: sala
+    void setNombreJugador(String nombre);
+    void setEstadoConexion(EstadoConexion estado);
+    void actualizarSala(SalaDTO sala);
+    void agregarJugador(JugadorDTO jugador);
+    void agregarSolicitud(SolicitudEntrante solicitud);
+    void quitarSolicitud(long idSolicitud);
+
+    // H3
+    String getNombreJugador();
+    EstadoConexion getEstadoConexion();
+    JugadorDTO getJugadorLocal();
+    JugadorDTO getAnfitrion();
+    List<JugadorDTO> getJugadores();
+    List<SolicitudEntrante> getSolicitudesEntrantes();
+    boolean esAnfitrion();
 }

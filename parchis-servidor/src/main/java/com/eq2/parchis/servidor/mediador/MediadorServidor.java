@@ -11,7 +11,9 @@ import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.dominio.Turno;
 
 import com.eq2.parchis.servidor.gestores.IGestorDado;
+import com.eq2.parchis.servidor.gestores.IGestorSala;
 import com.eq2.parchis.servidor.gestores.IGestorTurno;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 
 import java.util.Map;
@@ -28,10 +30,32 @@ public class MediadorServidor implements IMediadorServidor {
 
     private final Map<Long, Partida> partidas;
 
+    // H3: null cuando el servidor corre sin sala (--prueba-h5).
+    private IGestorSala gestorSala;
+
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
         this.gestorTurno = Objects.requireNonNull(gestorTurno);
         this.gestorDado = Objects.requireNonNull(gestorDado);
         this.partidas = Objects.requireNonNull(partidas);
+    }
+
+    // H3
+    public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorSala gestorSala,
+                            Map<Long, Partida> partidas) {
+        this(gestorTurno, gestorDado, partidas);
+        this.gestorSala = Objects.requireNonNull(gestorSala);
+    }
+
+    // H3
+    @Override
+    public ResultadoConexion conectarJugador(long idConexion, String nombre) {
+        return sala().conectarJugador(idConexion, nombre);
+    }
+
+    // H3
+    @Override
+    public ResultadoConexion responderSolicitud(long idConexionAnfitrion, long idSolicitud, boolean aceptada) {
+        return sala().responderSolicitud(idConexionAnfitrion, idSolicitud, aceptada);
     }
 
     @Override
@@ -92,6 +116,14 @@ public class MediadorServidor implements IMediadorServidor {
     }
 
     //METODOS PRIVADOS AUXILIARES
+
+    // H3
+    private IGestorSala sala() {
+        if (gestorSala == null) {
+            throw new IllegalStateException("El servidor no tiene sala configurada.");
+        }
+        return gestorSala;
+    }
 
     /**
      * Convierte una ficha del dominio en un DTO.

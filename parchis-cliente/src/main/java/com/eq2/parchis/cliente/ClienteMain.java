@@ -3,16 +3,20 @@ package com.eq2.parchis.cliente;
 import com.eq2.parchis.cliente.bus.BusEventosCliente;
 import com.eq2.parchis.cliente.control.ControlPartida;
 import com.eq2.parchis.cliente.control.IControlPartida;
+import com.eq2.parchis.cliente.control.ControlConexion;
+import com.eq2.parchis.cliente.control.IControlConexion;
 import com.eq2.parchis.cliente.eventos.ManejadorEventosCliente;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.ModeloCliente;
 import com.eq2.parchis.cliente.red.ProxyCliente;
 import com.eq2.parchis.cliente.vista.VistaPruebaH5;
+import com.eq2.parchis.cliente.vista.VistaSala;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.red.ConfiguracionRed;
 
 import javax.swing.*;
 import java.io.IOException;
+import java.util.Arrays;
 
 /**
  * Punto de entrada de ParchisCliente.jar.
@@ -30,6 +34,11 @@ public class ClienteMain {
 //    }
 
     public static void main(String[] args) {
+        // H3: con --sala se abre la sala del CU Conectar partida.
+        if (Arrays.asList(args).contains("--sala")) {
+            iniciarSala();
+            return;
+        }
         String host = args.length > 0 ? args[0] : "localhost";
         int puerto = args.length > 1 ? Integer.parseInt(args[1]) : ConfiguracionRed.PUERTO_POR_DEFECTO;
 
@@ -74,4 +83,16 @@ public class ClienteMain {
         });
     }
 
+    // H3: ensambla el cliente para el CU Conectar partida.
+    private static void iniciarSala() {
+        IBusEventos bus = new BusEventosCliente();
+        IModeloCliente modelo = new ModeloCliente();
+        IControlPartida controlPartida = new ControlPartida(modelo, bus);
+        IControlConexion controlConexion = new ControlConexion(modelo, bus);
+        new ManejadorEventosCliente(controlPartida, controlConexion, bus);
+        ProxyCliente proxy = new ProxyCliente(bus);
+        Runtime.getRuntime().addShutdownHook(new Thread(proxy::desconectar));
+
+        SwingUtilities.invokeLater(() -> new VistaSala(controlConexion, modelo).setVisible(true));
+    }
 }

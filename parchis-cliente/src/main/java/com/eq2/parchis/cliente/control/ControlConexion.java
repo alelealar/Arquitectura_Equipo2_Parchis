@@ -1,0 +1,73 @@
+package com.eq2.parchis.cliente.control;
+
+import com.eq2.parchis.cliente.modelo.EstadoConexion;
+import com.eq2.parchis.cliente.modelo.IModeloCliente;
+import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
+import com.eq2.parchis.comunes.bus.IBusEventos;
+import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
+import com.eq2.parchis.comunes.dtos.SalaDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudConexionDTO;
+import com.eq2.parchis.comunes.eventos.ConectarEvento;
+import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
+
+import javax.swing.SwingUtilities;
+import java.util.Objects;
+
+/**
+ * Controlador del CU Conectar partida (H3): traduce las acciones de la sala
+ * en eventos y las respuestas del servidor en cambios del modelo.
+ */
+public class ControlConexion implements IControlConexion {
+
+    private final IModeloCliente modelo;
+    private final IBusEventos bus;
+
+    public ControlConexion(IModeloCliente modelo, IBusEventos bus) {
+        this.modelo = Objects.requireNonNull(modelo);
+        this.bus = Objects.requireNonNull(bus);
+    }
+
+    @Override
+    public void solicitarConexion(String nombre, String host, int puerto) {
+        modelo.setNombreJugador(nombre);
+        modelo.setEstadoConexion(EstadoConexion.ESPERANDO_CONFIRMACION);
+        ConectarEvento evento = new ConectarEvento(new SolicitudConexionDTO(nombre), host, puerto);
+        // Abrir el socket puede tardar; no se bloquea la vista.
+        Thread hilo = new Thread(() -> bus.publicar(evento), "control-conexion");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    @Override
+    public void responderSolicitud(long idSolicitud, boolean aceptada) {
+        modelo.quitarSolicitud(idSolicitud);
+        bus.publicar(new ResponderSolicitudEvento(new RespuestaSolicitudDTO(idSolicitud, aceptada)));
+    }
+
+    @Override
+    public void ingresoConfirmado(SalaDTO sala) {
+        ejecutarEnEDT(() -> modelo.actualizarSala(sala));
+    }
+
+    @Override
+    public void solicitudRecibida(SolicitudAnfitrionDTO solicitud) {
+        ejecutarEnEDT(() -> modelo.agregarSolicitud(
+                new SolicitudEntrante(solicitud.getIdSolicitud(), solicitud.getNombreJugador())));
+    }
+
+    @Override
+    public void jugadorUnido(JugadorDTO jugador) {
+        ejecutarEnEDT(() -> modelo.agregarJugador(jugador));
+    }
+
+    // Las actualizaciones del modelo se hacen en el hilo de Swing.
+    private void ejecutarEnEDT(Runnable accion) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            accion.run();
+        } else {
+            SwingUtilities.invokeLater(accion);
+        }
+    }
+}

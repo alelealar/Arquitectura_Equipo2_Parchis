@@ -51,6 +51,7 @@ import com.eq2.parchis.servidor.gestores.IGestorTurno;
 import com.eq2.parchis.servidor.gestores.GestorTurno;
 import com.eq2.parchis.servidor.gestores.IGestorDado;
 import com.eq2.parchis.servidor.gestores.GestorDado;
+import com.eq2.parchis.servidor.gestores.GestorSala;
 
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.mediador.MediadorServidor;
@@ -68,6 +69,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * Ensambla los componentes del servidor.
  */
 public class ServidorMain {
+
+    // H3
+    private static final Long ID_PARTIDA_SALA = 1L;
 
     public static void main(String[] args) {
 
@@ -88,7 +92,10 @@ public class ServidorMain {
         IGestorDado gestorDado = new GestorDado();
 
         // 5. Instanciar la fachada.
-        IMediadorServidor fachada = new MediadorServidor(gestorTurno, gestorDado, partidas);
+        // H3: sin --prueba-h5 el servidor abre una sala con una partida en espera.
+        IMediadorServidor fachada = modoPrueba
+                ? new MediadorServidor(gestorTurno, gestorDado, partidas)
+                : new MediadorServidor(gestorTurno, gestorDado, crearSala(partidas), partidas);
 
         // 6. Instanciar el manejador de eventos.
         ManejadorEventosServidor manejador = new ManejadorEventosServidor(bus, fachada, registroConexiones);
@@ -109,6 +116,13 @@ public class ServidorMain {
             System.err.println("No se pudo iniciar el servidor en el puerto " + puerto + ": " + e.getMessage());
             System.exit(1);
         }
+    }
+
+    // H3: partida única del servidor, en espera de jugadores.
+    private static GestorSala crearSala(Map<Long, Partida> partidas) {
+        Partida partida = new Partida(ID_PARTIDA_SALA);
+        partidas.put(ID_PARTIDA_SALA, partida);
+        return new GestorSala(partida);
     }
 
     /**

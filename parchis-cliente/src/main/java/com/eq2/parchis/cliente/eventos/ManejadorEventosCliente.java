@@ -1,6 +1,7 @@
 package com.eq2.parchis.cliente.eventos;
 
 import com.eq2.parchis.cliente.control.IControlPartida;
+import com.eq2.parchis.cliente.control.IControlConexion;
 
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
@@ -10,6 +11,9 @@ import com.eq2.parchis.comunes.eventos.DadoLanzadoEvento;
 import com.eq2.parchis.comunes.eventos.TurnoCambiadoEvento;
 import com.eq2.parchis.comunes.eventos.PenalizacionEvento;
 import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
+import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
+import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
+import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
 
 import java.util.Objects;
 
@@ -22,10 +26,28 @@ public class ManejadorEventosCliente implements ISubscriptor {
     private final IControlPartida controlador;
     private final IBusEventos busEventos;
 
+    // H3: null cuando el cliente corre sin sala (prueba H5).
+    private IControlConexion controlConexion;
+
     public ManejadorEventosCliente(IControlPartida controlador, IBusEventos busEventos) {
         this.controlador = Objects.requireNonNull(controlador);
         this.busEventos = Objects.requireNonNull(busEventos);
         suscribirEventos();
+    }
+
+    // H3
+    public ManejadorEventosCliente(IControlPartida controlador, IControlConexion controlConexion,
+                                   IBusEventos busEventos) {
+        this(controlador, busEventos);
+        this.controlConexion = Objects.requireNonNull(controlConexion);
+        suscribirEventosSala();
+    }
+
+    // H3
+    private void suscribirEventosSala() {
+        busEventos.suscribir(IngresoConfirmadoEvento.class, this);
+        busEventos.suscribir(SolicitudAnfitrionEvento.class, this);
+        busEventos.suscribir(JugadorUnidoEvento.class, this);
     }
 
     /**
@@ -49,6 +71,10 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case TurnoCambiadoEvento turnoCambiado -> procesarTurnoCambiado(turnoCambiado);
             case PenalizacionEvento penalizacion -> procesarPenalizacion(penalizacion);
             case LanzamientoRechazadoEvento rechazo -> procesarLanzamientoRechazado(rechazo);
+            // H3
+            case IngresoConfirmadoEvento ingreso -> controlConexion.ingresoConfirmado(ingreso.getDto());
+            case SolicitudAnfitrionEvento solicitud -> controlConexion.solicitudRecibida(solicitud.getDto());
+            case JugadorUnidoEvento unido -> controlConexion.jugadorUnido(unido.getDto());
             default -> {
                 // Evento no atendido por el manejador.
             }

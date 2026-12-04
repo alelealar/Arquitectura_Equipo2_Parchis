@@ -2,6 +2,7 @@ package com.eq2.parchis.cliente.red;
 
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
+import com.eq2.parchis.comunes.eventos.ConectarEvento;
 import com.eq2.parchis.comunes.eventos.Evento;
 import com.eq2.parchis.comunes.eventos.EventoDeCliente;
 import com.eq2.parchis.comunes.eventos.EventoDeServidor;
@@ -72,7 +73,21 @@ public class ProxyCliente implements ISubscriptor {
 
     @Override
     public void manejar(Evento evento) {
+        // H3: la solicitud de entrar a la sala abre primero el socket.
+        if (evento instanceof ConectarEvento conectar && !estaConectado()) {
+            conectarPara(conectar);
+        }
         enviar(evento);
+    }
+
+    // H3
+    private void conectarPara(ConectarEvento evento) {
+        try {
+            conectar(evento.getHost(), evento.getPuerto());
+        } catch (IOException e) {
+            // H3c: se publicará ConexionFallidaEvento para la vista.
+            throw new UncheckedIOException("No se pudo conectar con el servidor", e);
+        }
     }
 
     public void publicar(Evento evento) {

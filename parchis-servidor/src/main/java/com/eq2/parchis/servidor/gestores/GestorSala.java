@@ -1,0 +1,103 @@
+package com.eq2.parchis.servidor.gestores;
+
+import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.SalaDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
+import com.eq2.parchis.comunes.enums.ColorJugador;
+import com.eq2.parchis.servidor.dominio.Jugador;
+import com.eq2.parchis.servidor.dominio.Partida;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Administra quién entra a la partida antes de iniciarla (H3).
+ * El primero en conectarse es el anfitrión; los demás esperan su aprobación.
+ */
+public class GestorSala implements IGestorSala {
+
+    // Orden en que se asignan los colores al entrar.
+    private static final List<ColorJugador> COLORES =
+            List.of(ColorJugador.ROJO, ColorJugador.AZUL, ColorJugador.VERDE, ColorJugador.AMARILLO);
+
+    private final Partida partida;
+    private final Map<Long, Jugador> jugadoresPorConexion = new LinkedHashMap<>();
+    private final Map<Long, SolicitudPendiente> solicitudesPendientes = new LinkedHashMap<>();
+    private Long idConexionAnfitrion;
+    private long siguienteIdJugador = 1;
+    private long siguienteIdSolicitud = 1;
+
+    public GestorSala(Partida partida) {
+        this.partida = Objects.requireNonNull(partida);
+    }
+
+    @Override
+    public synchronized ResultadoConexion conectarJugador(long idConexion, String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre es obligatorio.");
+        }
+        if (jugadoresPorConexion.containsKey(idConexion)) {
+            throw new IllegalStateException("La conexión ya está en la sala.");
+        }
+        String limpio = nombre.trim();
+        if (idConexionAnfitrion == null) {
+            return admitir(idConexion, limpio);
+        }
+        SolicitudPendiente solicitud = new SolicitudPendiente(siguienteIdSolicitud++, idConexion, limpio);
+        solicitudesPendientes.put(solicitud.getIdSolicitud(), solicitud);
+        return ResultadoConexion.pendiente(idConexion, idConexionAnfitrion,
+                new SolicitudAnfitrionDTO(solicitud.getIdSolicitud(), limpio));
+    }
+
+    @Override
+    public synchronized ResultadoConexion responderSolicitud(long idConexionAnfitrion, long idSolicitud,
+                                                             boolean aceptada) {
+        if (!Objects.equals(this.idConexionAnfitrion, idConexionAnfitrion)) {
+            throw new IllegalStateException("Solo el anfitrión puede responder solicitudes.");
+        }
+        SolicitudPendiente solicitud = solicitudesPendientes.remove(idSolicitud);
+        if (solicitud == null) {
+            throw new IllegalStateException("La solicitud ya no existe.");
+        }
+        if (!aceptada) {
+            return ResultadoConexion.rechazado(solicitud.getIdConexion());
+        }
+        return admitir(solicitud.getIdConexion(), solicitud.getNombreJugador());
+    }
+
+    private ResultadoConexion admitir(long idConexion, String nombre) {
+        Jugador jugador = new Jugador(siguienteIdJugador++, nombre, siguienteColor(), null);
+        partida.agregarJugador(jugador);
+        if (idConexionAnfitrion == null) {
+            partida.setAnfitrion(jugador);
+            idConexionAnfitrion = idConexion;
+        }
+        List<Long> conexionesEnSala = new ArrayList<>(jugadoresPorConexion.keySet());
+        jugadoresPorConexion.put(idConexion, jugador);
+        JugadorDTO dto = convertir(jugador);
+        return ResultadoConexion.admitido(idConexion, dto, crearSala(dto), conexionesEnSala);
+    }
+
+    private ColorJugador siguienteColor() {
+        for (ColorJugador color : COLORES) {
+            boolean usado = partida.getJugadores().stream().anyMatch(j -> j.getColor() == color);
+            if (!usado) {
+                return color;
+            }
+        }
+        throw new IllegalStateException("No hay colores disponibles.");
+    }
+
+    private SalaDTO crearSala(JugadorDTO jugadorLocal) {
+        List<JugadorDTO> jugadores = partida.getJugadores().stream().map(this::convertir).toList();
+        return new SalaDTO(partida.getIdPartida(), jugadorLocal, convertir(partida.getAnfitrion()), jugadores);
+    }
+
+    private JugadorDTO convertir(Jugador jugador) {
+        return new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), jugador.getColor());
+    }
+}
