@@ -14,6 +14,7 @@ import com.eq2.parchis.servidor.gestores.IGestorDado;
 import com.eq2.parchis.servidor.gestores.IGestorSala;
 import com.eq2.parchis.servidor.gestores.IGestorTurno;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 
 import java.util.Map;
@@ -39,23 +40,29 @@ public class MediadorServidor implements IMediadorServidor {
         this.partidas = Objects.requireNonNull(partidas);
     }
 
-    // H3
+    // H3: constructor para el servidor que abre una sala.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorSala gestorSala,
                             Map<Long, Partida> partidas) {
         this(gestorTurno, gestorDado, partidas);
         this.gestorSala = Objects.requireNonNull(gestorSala);
     }
 
-    // H3
+    // H3: delega en la sala.
     @Override
     public ResultadoConexion conectarJugador(long idConexion, String nombre) {
         return sala().conectarJugador(idConexion, nombre);
     }
 
-    // H3
+    // H3: delega en la sala.
     @Override
     public ResultadoConexion responderSolicitud(long idConexionAnfitrion, long idSolicitud, boolean aceptada) {
         return sala().responderSolicitud(idConexionAnfitrion, idSolicitud, aceptada);
+    }
+
+    // H3: delega en la sala.
+    @Override
+    public ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
+        return sala().iniciarPartida(idConexionAnfitrion);
     }
 
     @Override
@@ -117,7 +124,7 @@ public class MediadorServidor implements IMediadorServidor {
 
     //METODOS PRIVADOS AUXILIARES
 
-    // H3
+    // H3: falla si el servidor arrancó sin sala (--prueba-h5).
     private IGestorSala sala() {
         if (gestorSala == null) {
             throw new IllegalStateException("El servidor no tiene sala configurada.");

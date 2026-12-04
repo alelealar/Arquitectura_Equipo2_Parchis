@@ -14,6 +14,9 @@ import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
 import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
 import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
 import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
+import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
+import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
+import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
 
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
@@ -21,6 +24,7 @@ import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 
 import com.eq2.parchis.servidor.red.RegistroConexiones;
 import com.eq2.parchis.servidor.red.ConexionCerradaEvento;
@@ -51,9 +55,10 @@ public class ManejadorEventosServidor implements ISubscriptor {
     private void suscribirEventos() {
         bus.suscribir(SolicitarLanzarDadoEvento.class, this);
         bus.suscribir(ConexionCerradaEvento.class, this);
-        // H3
+        // H3: eventos de la sala.
         bus.suscribir(ConectarEvento.class, this);
         bus.suscribir(ResponderSolicitudEvento.class, this);
+        bus.suscribir(IniciarPartidaEvento.class, this);
     }
 
     /**
@@ -64,9 +69,10 @@ public class ManejadorEventosServidor implements ISubscriptor {
         switch (evento) {
             case SolicitarLanzarDadoEvento solicitud -> procesarLanzarDado(solicitud);
             case ConexionCerradaEvento conexionCerrada -> procesarConexionCerrada(conexionCerrada);
-            // H3
+            // H3: eventos de la sala.
             case ConectarEvento conectar -> procesarConectar(conectar);
             case ResponderSolicitudEvento respuesta -> procesarResponder(respuesta);
+            case IniciarPartidaEvento iniciar -> procesarIniciar(iniciar);
             default -> {
                 // Evento no atendido por este manejador.
             }
@@ -184,7 +190,25 @@ public class ManejadorEventosServidor implements ISubscriptor {
         publicarResultadoConexion(resultado);
     }
 
-    // H3
+    // H3: el anfitrión inicia la partida; cada jugador recibe los datos de arranque.
+    private void procesarIniciar(IniciarPartidaEvento evento) {
+        Long idConexion = evento.getIdConexionOrigen();
+        if (idConexion == null) {
+            return;
+        }
+        ResultadoInicio resultado;
+        try {
+            resultado = fachada.iniciarPartida(idConexion);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            bus.publicar(new InicioRechazadoEvento(e.getMessage(), idConexion));
+            return;
+        }
+        for (Long conexion : resultado.getConexionesJugadores()) {
+            bus.publicar(new PartidaIniciadaEvento(resultado.getPartida(), conexion));
+        }
+    }
+
+    // H3: traduce el resultado de la sala en los eventos para cada conexión.
     private void publicarResultadoConexion(ResultadoConexion resultado) {
         switch (resultado.getTipo()) {
             case ADMITIDO -> publicarIngreso(resultado);

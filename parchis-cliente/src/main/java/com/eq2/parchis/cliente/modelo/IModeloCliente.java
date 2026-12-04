@@ -7,6 +7,7 @@ import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
+import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 
 import java.util.List;
 
@@ -45,7 +46,7 @@ public interface IModeloCliente {
     void agregarSolicitud(SolicitudEntrante solicitud);
     void quitarSolicitud(long idSolicitud);
 
-    // H3
+    // H3: consultas de la sala
     String getNombreJugador();
     EstadoConexion getEstadoConexion();
     JugadorDTO getJugadorLocal();
@@ -53,4 +54,10 @@ public interface IModeloCliente {
     List<JugadorDTO> getJugadores();
     List<SolicitudEntrante> getSolicitudesEntrantes();
     boolean esAnfitrion();
+
+    // H3: inicio de la partida
+    void iniciarPartida(PartidaIniciadaDTO dto);
+    void registrarInicioRechazado(String motivo);
+    String getMensajeError();
+    boolean puedeIniciarPartida();
 }

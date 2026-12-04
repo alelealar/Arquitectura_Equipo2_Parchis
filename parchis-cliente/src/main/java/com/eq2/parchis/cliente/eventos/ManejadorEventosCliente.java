@@ -14,6 +14,8 @@ import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
 import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
 import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
 import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
+import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
+import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
 
 import java.util.Objects;
 
@@ -35,7 +37,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
         suscribirEventos();
     }
 
-    // H3
+    // H3: constructor del modo sala; además atiende los eventos de la sala.
     public ManejadorEventosCliente(IControlPartida controlador, IControlConexion controlConexion,
                                    IBusEventos busEventos) {
         this(controlador, busEventos);
@@ -43,11 +45,13 @@ public class ManejadorEventosCliente implements ISubscriptor {
         suscribirEventosSala();
     }
 
-    // H3
+    // H3: eventos de la sala que atiende ControlConexion.
     private void suscribirEventosSala() {
         busEventos.suscribir(IngresoConfirmadoEvento.class, this);
         busEventos.suscribir(SolicitudAnfitrionEvento.class, this);
         busEventos.suscribir(JugadorUnidoEvento.class, this);
+        busEventos.suscribir(PartidaIniciadaEvento.class, this);
+        busEventos.suscribir(InicioRechazadoEvento.class, this);
     }
 
     /**
@@ -71,10 +75,12 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case TurnoCambiadoEvento turnoCambiado -> procesarTurnoCambiado(turnoCambiado);
             case PenalizacionEvento penalizacion -> procesarPenalizacion(penalizacion);
             case LanzamientoRechazadoEvento rechazo -> procesarLanzamientoRechazado(rechazo);
-            // H3
+            // H3: eventos de la sala.
             case IngresoConfirmadoEvento ingreso -> controlConexion.ingresoConfirmado(ingreso.getDto());
             case SolicitudAnfitrionEvento solicitud -> controlConexion.solicitudRecibida(solicitud.getDto());
             case JugadorUnidoEvento unido -> controlConexion.jugadorUnido(unido.getDto());
+            case PartidaIniciadaEvento iniciada -> controlConexion.partidaIniciada(iniciada.getDto());
+            case InicioRechazadoEvento rechazo -> controlConexion.inicioRechazado(rechazo.getMotivo());
             default -> {
                 // Evento no atendido por el manejador.
             }

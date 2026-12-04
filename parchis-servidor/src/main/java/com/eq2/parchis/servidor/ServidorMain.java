@@ -70,7 +70,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ServidorMain {
 
-    // H3
+    // H3: id de la partida que abre la sala.
     private static final Long ID_PARTIDA_SALA = 1L;
 
     public static void main(String[] args) {

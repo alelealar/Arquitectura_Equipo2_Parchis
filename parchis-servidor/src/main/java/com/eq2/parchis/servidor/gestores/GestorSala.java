@@ -1,12 +1,15 @@
 package com.eq2.parchis.servidor.gestores;
 
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import com.eq2.parchis.comunes.enums.ColorJugador;
+import com.eq2.parchis.comunes.enums.EstadoPartida;
 import com.eq2.parchis.servidor.dominio.Jugador;
 import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -43,6 +46,9 @@ public class GestorSala implements IGestorSala {
         if (jugadoresPorConexion.containsKey(idConexion)) {
             throw new IllegalStateException("La conexión ya está en la sala.");
         }
+        if (partida.getEstadoPartida() != EstadoPartida.EN_ESPERA) {
+            throw new IllegalStateException("La partida ya inició.");
+        }
         String limpio = nombre.trim();
         if (idConexionAnfitrion == null) {
             return admitir(idConexion, limpio);
@@ -67,6 +73,20 @@ public class GestorSala implements IGestorSala {
             return ResultadoConexion.rechazado(solicitud.getIdConexion());
         }
         return admitir(solicitud.getIdConexion(), solicitud.getNombreJugador());
+    }
+
+    // Inicia la partida y descarta las solicitudes que seguían en espera.
+    @Override
+    public synchronized ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
+        if (!Objects.equals(this.idConexionAnfitrion, idConexionAnfitrion)) {
+            throw new IllegalStateException("Solo el anfitrión puede iniciar la partida.");
+        }
+        partida.iniciarPartida();
+        solicitudesPendientes.clear();
+        List<JugadorDTO> jugadores = partida.getJugadores().stream().map(this::convertir).toList();
+        Long idJugadorEnTurno = partida.getTurnoActual().getJugadorActual().getIdJugador();
+        PartidaIniciadaDTO dto = new PartidaIniciadaDTO(partida.getIdPartida(), jugadores, idJugadorEnTurno);
+        return new ResultadoInicio(dto, new ArrayList<>(jugadoresPorConexion.keySet()));
     }
 
     private ResultadoConexion admitir(long idConexion, String nombre) {

@@ -8,5 +8,7 @@ public enum EstadoConexion {
     ESPERANDO_CONFIRMACION,
     EN_SALA,
     ERROR_CONEXION,
-    SOLICITUD_RECHAZADA
+    SOLICITUD_RECHAZADA,
+    // H3: la partida de la sala ya comenzó.
+    EN_PARTIDA
 }

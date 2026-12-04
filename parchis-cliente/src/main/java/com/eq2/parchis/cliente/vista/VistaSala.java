@@ -30,6 +30,7 @@ public class VistaSala extends JFrame implements IObservador {
     private final JList<SolicitudEntrante> lstSolicitudes = new JList<>(solicitudes);
     private final JButton btnAceptar = new JButton("Aceptar");
     private final JPanel panelSolicitudes = new JPanel(new BorderLayout(5, 5));
+    private final JButton btnIniciar = new JButton("Iniciar partida");
 
     public VistaSala(IControlConexion control, IModeloCliente modelo) {
         this.control = control;
@@ -71,7 +72,12 @@ public class VistaSala extends JFrame implements IObservador {
         principal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         principal.add(conexion, BorderLayout.NORTH);
         principal.add(centro, BorderLayout.CENTER);
-        principal.add(lblEstado, BorderLayout.SOUTH);
+        JPanel pie = new JPanel(new BorderLayout(10, 0));
+        pie.add(lblEstado, BorderLayout.CENTER);
+        pie.add(btnIniciar, BorderLayout.EAST);
+        btnIniciar.addActionListener(e -> control.iniciarPartida());
+
+        principal.add(pie, BorderLayout.SOUTH);
         setContentPane(principal);
     }
 
@@ -124,15 +130,36 @@ public class VistaSala extends JFrame implements IObservador {
         solicitudes.clear();
         modelo.getSolicitudesEntrantes().forEach(solicitudes::addElement);
         panelSolicitudes.setVisible(modelo.esAnfitrion());
+        btnIniciar.setVisible(modelo.esAnfitrion());
+        btnIniciar.setEnabled(modelo.puedeIniciarPartida());
+    }
+
+    // Deja de observar el modelo y cierra la ventana.
+    public void cerrar() {
+        modelo.eliminarObserver(this);
+        dispose();
     }
 
     private String textoEstado() {
         return switch (modelo.getEstadoConexion()) {
             case DESCONECTADO -> "Sin conectar.";
             case ESPERANDO_CONFIRMACION -> "Esperando a que el anfitrión te acepte...";
-            case EN_SALA -> modelo.esAnfitrion() ? "Eres el anfitrión de la sala." : "Estás en la sala.";
+            case EN_SALA -> textoSala();
             case ERROR_CONEXION -> "No se pudo conectar con el servidor.";
             case SOLICITUD_RECHAZADA -> "Tu solicitud fue rechazada.";
+            case EN_PARTIDA -> "La partida comenzó.";
         };
+    }
+
+    private String textoSala() {
+        if (modelo.getMensajeError() != null) {
+            return "No se pudo iniciar la partida: " + modelo.getMensajeError();
+        }
+        if (!modelo.esAnfitrion()) {
+            return "Estás en la sala. Espera a que el anfitrión inicie la partida.";
+        }
+        return modelo.puedeIniciarPartida()
+                ? "Eres el anfitrión. Puedes iniciar la partida."
+                : "Eres el anfitrión. Se necesitan al menos 2 jugadores para iniciar.";
     }
 }

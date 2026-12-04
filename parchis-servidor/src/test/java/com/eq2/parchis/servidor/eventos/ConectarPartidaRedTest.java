@@ -1,12 +1,20 @@
 package com.eq2.parchis.servidor.eventos;
 
+import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudConexionDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.eventos.ConectarEvento;
+import com.eq2.parchis.comunes.eventos.DadoLanzadoEvento;
+import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
+import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
+import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
+import com.eq2.parchis.comunes.eventos.SolicitarLanzarDadoEvento;
 import com.eq2.parchis.comunes.eventos.Evento;
 import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
+import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
 import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
 import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
 import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
@@ -30,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** H3a: Conectar partida de punta a punta con el servidor real y dos clientes TCP. */
+/** H3: conectar, iniciar y lanzar el dado de punta a punta con el servidor real y dos clientes TCP. */
 class ConectarPartidaRedTest {
 
     private ProxyServidor proxy;
@@ -83,6 +91,52 @@ class ConectarPartidaRedTest {
             assertNotNull(registro.obtenerIdJugador(1L));
             assertNotNull(registro.obtenerIdJugador(2L));
         }
+    }
+
+    @Test
+    void elAnfitrionIniciaYSoloElJugadorEnTurnoLanza() throws Exception {
+        try (ConexionEventos anfitrion = conectar(); ConexionEventos invitado = conectar()) {
+            entrarALaSala(anfitrion, invitado);
+
+            anfitrion.enviar(new IniciarPartidaEvento());
+
+            PartidaIniciadaDTO inicioAnfitrion = recibir(anfitrion, PartidaIniciadaEvento.class).getDto();
+            PartidaIniciadaDTO inicioInvitado = recibir(invitado, PartidaIniciadaEvento.class).getDto();
+            assertEquals(1L, inicioAnfitrion.getIdPartida());
+            assertEquals(2, inicioInvitado.getJugadores().size());
+            Long idOliver = registro.obtenerIdJugador(1L);
+            assertEquals(idOliver, inicioAnfitrion.getIdJugadorEnTurno());
+
+            // Vale no tiene el turno: el rechazo le llega solo a ella.
+            invitado.enviar(new SolicitarLanzarDadoEvento(new SolicitudLanzarDadoDTO(1L)));
+            recibir(invitado, LanzamientoRechazadoEvento.class);
+
+            anfitrion.enviar(new SolicitarLanzarDadoEvento(new SolicitudLanzarDadoDTO(1L)));
+            assertEquals(idOliver, recibir(anfitrion, DadoLanzadoEvento.class).getDto().getIdJugador());
+            assertEquals(idOliver, recibir(invitado, DadoLanzadoEvento.class).getDto().getIdJugador());
+        }
+    }
+
+    @Test
+    void unInvitadoNoPuedeIniciarLaPartida() throws Exception {
+        try (ConexionEventos anfitrion = conectar(); ConexionEventos invitado = conectar()) {
+            entrarALaSala(anfitrion, invitado);
+
+            invitado.enviar(new IniciarPartidaEvento());
+
+            assertNotNull(recibir(invitado, InicioRechazadoEvento.class).getMotivo());
+        }
+    }
+
+    // Oliver entra como anfitrión y acepta a Vale.
+    private static void entrarALaSala(ConexionEventos anfitrion, ConexionEventos invitado) throws IOException {
+        anfitrion.enviar(new ConectarEvento(new SolicitudConexionDTO("Oliver"), null, 0));
+        recibir(anfitrion, IngresoConfirmadoEvento.class);
+        invitado.enviar(new ConectarEvento(new SolicitudConexionDTO("Vale"), null, 0));
+        long idSolicitud = recibir(anfitrion, SolicitudAnfitrionEvento.class).getDto().getIdSolicitud();
+        anfitrion.enviar(new ResponderSolicitudEvento(new RespuestaSolicitudDTO(idSolicitud, true)));
+        recibir(invitado, IngresoConfirmadoEvento.class);
+        recibir(anfitrion, JugadorUnidoEvento.class);
     }
 
     private ConexionEventos conectar() throws IOException {

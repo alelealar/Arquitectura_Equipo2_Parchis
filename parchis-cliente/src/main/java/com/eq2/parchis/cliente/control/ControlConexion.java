@@ -5,11 +5,13 @@ import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudConexionDTO;
 import com.eq2.parchis.comunes.eventos.ConectarEvento;
+import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
 import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
 
 import javax.swing.SwingUtilities;
@@ -46,6 +48,12 @@ public class ControlConexion implements IControlConexion {
         bus.publicar(new ResponderSolicitudEvento(new RespuestaSolicitudDTO(idSolicitud, aceptada)));
     }
 
+    // El servidor valida que quien lo pide sea el anfitrión.
+    @Override
+    public void iniciarPartida() {
+        bus.publicar(new IniciarPartidaEvento());
+    }
+
     @Override
     public void ingresoConfirmado(SalaDTO sala) {
         ejecutarEnEDT(() -> modelo.actualizarSala(sala));
@@ -60,6 +68,16 @@ public class ControlConexion implements IControlConexion {
     @Override
     public void jugadorUnido(JugadorDTO jugador) {
         ejecutarEnEDT(() -> modelo.agregarJugador(jugador));
+    }
+
+    @Override
+    public void partidaIniciada(PartidaIniciadaDTO partida) {
+        ejecutarEnEDT(() -> modelo.iniciarPartida(partida));
+    }
+
+    @Override
+    public void inicioRechazado(String motivo) {
+        ejecutarEnEDT(() -> modelo.registrarInicioRechazado(motivo));
     }
 
     // Las actualizaciones del modelo se hacen en el hilo de Swing.

@@ -9,5 +9,9 @@ public enum TipoActualizacionModelo {
     // H3: sala
     ESTADO_CONEXION,
     SALA_ACTUALIZADA,
-    SOLICITUDES_ACTUALIZADAS
+    SOLICITUDES_ACTUALIZADAS,
+
+    // H3: inicio de la partida
+    PARTIDA_INICIADA,
+    INICIO_RECHAZADO
 }
