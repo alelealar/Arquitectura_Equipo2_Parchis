@@ -10,6 +10,8 @@ import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.dtos.FichaIncorporadaDTO;
+import com.eq2.parchis.comunes.dtos.IncorporacionRechazadaDTO;
 
 import java.util.List;
 
@@ -67,6 +69,9 @@ public interface IModeloCliente {
     void actualizarFichas(FichaMovidaDTO dto);
     List<FichaDTO> getFichas();
     FichaMovidaDTO getUltimoMovimiento();
+    void actualizarFichaIncorporada(FichaIncorporadaDTO dto);
+    void registrarIncorporacionRechazada(IncorporacionRechazadaDTO dto);
+    FichaIncorporadaDTO getUltimaIncorporacion();
 
     // Guarda el motivo en el último error.
     void registrarMovimientoRechazado(MovimientoRechazadoDTO dto);

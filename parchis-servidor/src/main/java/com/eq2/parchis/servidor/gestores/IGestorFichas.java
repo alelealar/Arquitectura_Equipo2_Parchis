@@ -1,5 +1,6 @@
 package com.eq2.parchis.servidor.gestores;
 
+import com.eq2.parchis.comunes.dtos.FichaIncorporadaDTO;
 import com.eq2.parchis.servidor.dominio.Partida;
 
 /**
@@ -12,4 +13,7 @@ public interface IGestorFichas {
 
     // Mueve la ficha con el movimiento pendiente y devuelve el valor usado.
     int moverFicha(Partida partida, Long idFicha);
+
+    FichaIncorporadaDTO incorporarFicha(Partida partida, Long idJugador, Long idFicha);
+
 }

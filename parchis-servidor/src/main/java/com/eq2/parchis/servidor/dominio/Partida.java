@@ -169,11 +169,6 @@ public class Partida {
             this.turnoExtra = false;
             this.fichasDisponibles.clear();
         }
-        if (turnoActual.getLanzamientosPendientes() < 1 && turnoActual.getMovimientosPendientes().isEmpty()) {
-            indiceJugadorActual = (indiceJugadorActual + 1) % ordenJugadores.size();
-            Jugador siguienteJugador = ordenJugadores.get(indiceJugadorActual);
-            this.turnoActual.reiniciarTurno(siguienteJugador);
-        }
     }
 
     public void otorgarTurnoExtra() {
@@ -333,45 +328,60 @@ public class Partida {
     }
 
     public void incorporarFichaATablero(Long idFicha) {
-        if (estadoPartida != EstadoPartida.EN_CURSO || turnoActual == null || tablero == null) {
-            return;
+
+        if (estadoPartida != EstadoPartida.EN_CURSO) {
+            throw new IllegalStateException("La partida no se encuentra en curso.");
+        }
+        if (turnoActual == null || tablero == null) {
+            throw new IllegalStateException("No existe un turno o tablero activo.");
         }
         int valorSalida = tablero.getNumeroSalidaBase();
-        if (!turnoActual.getMovimientosPendientes().contains(valorSalida)) {
-            return;
-        }
         Jugador jugadorActual = turnoActual.getJugadorActual();
         if (jugadorActual == null || jugadorActual.getFichas() == null) {
-            return;
+            throw new IllegalStateException("No existe un jugador en turno.");
         }
         Ficha fichaElegida = null;
         for (Ficha ficha : jugadorActual.getFichas()) {
-            if (Objects.equals(ficha.getIdFicha(), idFicha) && ficha.getEstado() == EstadoFicha.EN_BASE) {
+            if (Objects.equals(ficha.getIdFicha(), idFicha)) {
                 fichaElegida = ficha;
                 break;
             }
         }
         if (fichaElegida == null) {
-            return;
+            throw new IllegalStateException("La ficha no pertenece al jugador en turno.");
+        }
+        if (fichaElegida.getEstado() != EstadoFicha.EN_BASE) {
+            throw new IllegalStateException("La ficha no se encuentra en la base.");
         }
         EstadoCasillaSalida resultadoCasilla = tablero.verificarCasillaSalida(fichaElegida);
         if (resultadoCasilla == EstadoCasillaSalida.BLOQUEADA) {
-            return;
+            throw new IllegalStateException("La casilla de salida está bloqueada.");
+        }
+        if (!turnoActual.getMovimientosPendientes().contains(valorSalida)) {
+            throw new IllegalStateException("Se necesita un " + valorSalida + " para sacar una ficha de la base.");
         }
         tablero.procesarAvance(fichaElegida, valorSalida);
         if (fichaElegida.getEstado() != EstadoFicha.EN_TABLERO) {
-            return;
+            throw new IllegalStateException("No fue posible incorporar la ficha.");
         }
         turnoActual.aplicarMovimiento(valorSalida);
         turnoActual.setUltimaFichaMovida(fichaElegida);
+        fichasDisponibles.clear();
         Ficha fichaRival = null;
         if (resultadoCasilla == EstadoCasillaSalida.RIVAL && fichaElegida.getCasillaActual() != null) {
-            fichaRival = tablero.obtenerFichaRivalEnCasilla(fichaElegida.getCasillaActual(), fichaElegida);
+            fichaRival = tablero.obtenerFichaRivalEnCasilla(fichaElegida.getCasillaActual(), fichaElegida
+            );
         }
         if (fichaRival != null) {
             aplicarCaptura(fichaRival);
-        } else if (!turnoActual.tieneAccionesPendientes()) {
-            gestionarSiguienteTurno();
+        }
+        if (turnoActual.getJugadorActual() == jugadorActual) {
+            if (!turnoActual.getMovimientosPendientes().isEmpty()) {
+                int siguienteMovimiento = turnoActual.getMovimientosPendientes().get(0);
+                calcularMovimientosDisponibles(siguienteMovimiento);
+            } else if (!turnoActual.tieneAccionesPendientes()) {
+                gestionarSiguienteTurno();
+            }
         }
     }
 

@@ -1,26 +1,17 @@
 package com.eq2.parchis.servidor.mediador;
 
-import com.eq2.parchis.comunes.dtos.DadoLanzadoDTO;
-import com.eq2.parchis.comunes.dtos.FichaDTO;
-import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
-import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
-import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
+import com.eq2.parchis.comunes.dtos.*;
 
 import com.eq2.parchis.servidor.dominio.Ficha;
 import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.dominio.Turno;
 
-import com.eq2.parchis.servidor.gestores.IGestorDado;
-import com.eq2.parchis.servidor.gestores.IGestorFichas;
-import com.eq2.parchis.servidor.gestores.IGestorTablero;
-import com.eq2.parchis.servidor.gestores.IGestorSala;
-import com.eq2.parchis.servidor.gestores.IGestorTurno;
+import com.eq2.parchis.servidor.gestores.*;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
 
 import java.util.Map;
 import java.util.Objects;
@@ -43,22 +34,30 @@ public class MediadorServidor implements IMediadorServidor {
     private IGestorFichas gestorFichas;
     private IGestorTablero gestorTablero;
 
+
+    // Constructor para el servidor de pruebas.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
+
         this.gestorTurno = Objects.requireNonNull(gestorTurno);
         this.gestorDado = Objects.requireNonNull(gestorDado);
         this.partidas = Objects.requireNonNull(partidas);
     }
 
     // Constructor para el servidor que abre una sala.
-    public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorSala gestorSala,
-                            Map<Long, Partida> partidas) {
+    public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado,
+            IGestorSala gestorSala,
+            Map<Long, Partida> partidas) {
+
         this(gestorTurno, gestorDado, partidas);
         this.gestorSala = Objects.requireNonNull(gestorSala);
     }
 
-    // Constructor completo; la sala es null en el arranque de prueba sin sala.
+    // Constructor completo.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorFichas gestorFichas,
-                            IGestorTablero gestorTablero, IGestorSala gestorSala, Map<Long, Partida> partidas) {
+            IGestorTablero gestorTablero,
+            IGestorSala gestorSala,
+            Map<Long, Partida> partidas) {
+
         this(gestorTurno, gestorDado, partidas);
         this.gestorFichas = Objects.requireNonNull(gestorFichas);
         this.gestorTablero = Objects.requireNonNull(gestorTablero);
@@ -177,6 +176,31 @@ public class MediadorServidor implements IMediadorServidor {
                 turnoCambiado = new TurnoCambiadoDTO(partida.getIdPartida(), idJugador, idJugadorActual);
             }
             return new ResultadoMovimiento(fichaMovida, turnoCambiado);
+        }
+    }
+
+    @Override
+    public ResultadoIncorporacion incorporarFicha(SolicitudIncorporarFichaDTO solicitud, Long idJugador) {
+        if (solicitud == null) {
+            throw new IllegalArgumentException("La solicitud es obligatoria.");
+        }
+        if (solicitud.getIdPartida() == null) {
+            throw new IllegalArgumentException("El identificador de la partida es obligatorio.");
+        }
+        Partida partida = partidas.get(solicitud.getIdPartida());
+        if (partida == null) {
+            throw new IllegalStateException("La partida no existe.");
+        }
+
+        synchronized (partida) {
+            Long idJugadorAnterior = gestorTurno.obtenerIdJugadorActual(partida);
+            FichaIncorporadaDTO fichaIncorporada = gestorFichas.incorporarFicha(partida, idJugador, solicitud.getIdFicha());
+            Long idJugadorActual = gestorTurno.obtenerIdJugadorActual(partida);
+            TurnoCambiadoDTO turnoCambiado = null;
+            if (!Objects.equals(idJugadorAnterior, idJugadorActual)) {
+                turnoCambiado = new TurnoCambiadoDTO(partida.getIdPartida(), idJugadorAnterior, idJugadorActual);
+            }
+            return new ResultadoIncorporacion(fichaIncorporada, turnoCambiado);
         }
     }
 

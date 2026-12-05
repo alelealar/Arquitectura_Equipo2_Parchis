@@ -31,8 +31,7 @@ public class PartidaTest {
      * de resultados del dado.
      */
     private void crearPartida(int... valoresDado) {
-        partida = new Partida(1L, List.of(jugador1, jugador2), configuracion, new DadoFijo(valoresDado)
-        );
+        partida = new Partida(1L, List.of(jugador1, jugador2), configuracion, new DadoFijo(valoresDado));
     }
 
     /**

@@ -1,12 +1,17 @@
 package com.eq2.parchis.servidor.gestores;
 
+import com.eq2.parchis.comunes.dtos.FichaDTO;
+import com.eq2.parchis.comunes.dtos.FichaIncorporadaDTO;
 import com.eq2.parchis.comunes.enums.EstadoFicha;
+import com.eq2.parchis.comunes.enums.EstadoPartida;
 import com.eq2.parchis.servidor.dominio.Ficha;
 import com.eq2.parchis.servidor.dominio.Jugador;
 import com.eq2.parchis.servidor.dominio.Partida;
 
 import java.util.List;
 import java.util.Objects;
+
+import static java.util.stream.Collectors.toList;
 
 /**
  * Valida y ejecuta el movimiento de las fichas que ya están en el tablero o en el pasillo.
@@ -40,6 +45,56 @@ public class GestorFichas implements IGestorFichas {
         int valor = valorPendiente(partida);
         partida.solicitarMovimiento(Math.toIntExact(idFicha));
         return valor;
+    }
+
+    @Override
+    public FichaIncorporadaDTO incorporarFicha(Partida partida, Long idJugador, Long idFicha) {
+        if (partida == null) {
+            throw new IllegalStateException("La partida no existe.");
+        }
+        if (partida.getEstadoPartida() != EstadoPartida.EN_CURSO) {
+            throw new IllegalStateException("La partida no se encuentra en curso.");
+        }
+        if (partida.getTurnoActual() == null || partida.getTurnoActual().getJugadorActual() == null) {
+            throw new IllegalStateException("No existe un turno activo.");
+        }
+        Jugador jugadorActual = partida.getTurnoActual().getJugadorActual();
+        if (idJugador == null || !Objects.equals(jugadorActual.getIdJugador(), idJugador)) {
+            throw new IllegalStateException("No es el turno del jugador.");
+        }
+        if (idFicha == null) {
+            throw new IllegalArgumentException("El identificador de la ficha es obligatorio.");
+        }
+        Ficha ficha = jugadorActual.getFichas()
+                .stream()
+                .filter(f -> Objects.equals(f.getIdFicha(), idFicha))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("La ficha no pertenece al jugador."));
+
+        if (ficha.getEstado() != EstadoFicha.EN_BASE) {
+            throw new IllegalStateException("La ficha no se encuentra en la base.");
+        }
+
+        Ficha fichaRival = partida.getTablero().obtenerFichaRivalEnSalida(jugadorActual);
+        partida.incorporarFichaATablero(idFicha);
+
+        List<FichaDTO> fichasMovibles =
+                partida.getFichasDisponibles()
+                        .stream()
+                        .map(ConversorFichas::aDTO)
+                        .toList();
+
+        FichaDTO fichaCapturada = null;
+        if (fichaRival != null && fichaRival.getEstado() == EstadoFicha.EN_BASE) {
+            fichaCapturada = ConversorFichas.aDTO(fichaRival);
+        }
+        return new FichaIncorporadaDTO(
+                partida.getIdPartida(),
+                idJugador,
+                ConversorFichas.aDTO(ficha),
+                fichaCapturada,
+                fichasMovibles
+        );
     }
 
     // El dominio usa siempre el primer movimiento pendiente del turno.

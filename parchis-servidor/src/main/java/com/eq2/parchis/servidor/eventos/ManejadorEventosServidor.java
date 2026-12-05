@@ -22,10 +22,16 @@ import com.eq2.parchis.comunes.eventos.FichaMovidaEvento;
 import com.eq2.parchis.comunes.eventos.MovimientoRechazadoEvento;
 import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudIncorporarFichaDTO;
+import com.eq2.parchis.comunes.dtos.IncorporacionRechazadaDTO;
+import com.eq2.parchis.comunes.eventos.SolicitarIncorporarFichaEvento;
+import com.eq2.parchis.comunes.eventos.FichaIncorporadaEvento;
+import com.eq2.parchis.comunes.eventos.IncorporacionRechazadaEvento;
 
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
@@ -59,6 +65,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
     // Eventos del movimiento de fichas.
     private void suscribirEventosFichas() {
         bus.suscribir(SolicitarMoverFichaEvento.class, this);
+        bus.suscribir(SolicitarIncorporarFichaEvento.class, this);
     }
 
     /**
@@ -87,6 +94,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
             case IniciarPartidaEvento iniciar -> procesarIniciar(iniciar);
             // Eventos del movimiento de fichas.
             case SolicitarMoverFichaEvento mover -> procesarMoverFicha(mover);
+            case SolicitarIncorporarFichaEvento e -> procesarIncorporarFicha(e);
             default -> {
                 // Evento no atendido por este manejador.
             }
@@ -273,5 +281,49 @@ public class ManejadorEventosServidor implements ISubscriptor {
         for (Long otra : resultado.getConexionesEnSala()) {
             bus.publicar(new JugadorUnidoEvento(resultado.getJugador(), otra));
         }
+    }
+
+    private void procesarIncorporarFicha(SolicitarIncorporarFichaEvento evento) {
+        Long idConexion = evento.getIdConexionOrigen();
+        if (idConexion == null) {
+            return;
+        }
+        SolicitudIncorporarFichaDTO solicitud = evento.getDto();
+        Long idPartida = solicitud != null ? solicitud.getIdPartida() : null;
+        Long idFicha = solicitud != null ? solicitud.getIdFicha() : null;
+        Long idJugador = registroConexiones.obtenerIdJugador(idConexion);
+        if (idJugador == null) {
+            publicarIncorporacionRechazada(
+                    idConexion,
+                    idPartida,
+                    idFicha,
+                    "La conexión no tiene un jugador asociado."
+            );
+            return;
+        }
+        try {
+            ResultadoIncorporacion resultado = mediador.incorporarFicha(solicitud, idJugador);
+            bus.publicar(new FichaIncorporadaEvento(resultado.getFichaIncorporada()));
+            if (resultado.huboCambioTurno()) {
+                bus.publicar(new TurnoCambiadoEvento(resultado.getTurnoCambiado()));
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            publicarIncorporacionRechazada(
+                    idConexion,
+                    idPartida,
+                    idFicha,
+                    e.getMessage()
+            );
+        }
+    }
+
+    private void publicarIncorporacionRechazada(Long idConexion, Long idPartida, Long idFicha, String motivo) {
+        IncorporacionRechazadaDTO dto =
+                new IncorporacionRechazadaDTO(
+                        idPartida,
+                        idFicha,
+                        motivo
+                );
+        bus.publicar(new IncorporacionRechazadaEvento(dto, idConexion));
     }
 }

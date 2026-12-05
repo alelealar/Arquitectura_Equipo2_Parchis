@@ -1,10 +1,12 @@
 package com.eq2.parchis.servidor.mediador;
 
+import com.eq2.parchis.comunes.dtos.SolicitudIncorporarFichaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
 import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 
 /**
@@ -26,4 +28,6 @@ public interface IMediadorServidor {
 
     // El jugador en turno mueve una de sus fichas con el movimiento pendiente.
     ResultadoMovimiento moverFicha(SolicitudMoverFichaDTO solicitud, Long idJugador);
+
+    ResultadoIncorporacion incorporarFicha(SolicitudIncorporarFichaDTO solicitud, Long idJugador);
 }

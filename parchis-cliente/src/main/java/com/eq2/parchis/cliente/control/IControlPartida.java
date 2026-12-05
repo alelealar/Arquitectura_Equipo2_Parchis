@@ -6,6 +6,8 @@ import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.dtos.FichaIncorporadaDTO;
+import com.eq2.parchis.comunes.dtos.IncorporacionRechazadaDTO;
 
 /**
  * Contrato del controlador de la partida.
@@ -25,4 +27,9 @@ public interface IControlPartida {
     void solicitarMoverFicha(Long idFicha);
     void procesarFichaMovida(FichaMovidaDTO dto);
     void procesarMovimientoRechazado(MovimientoRechazadoDTO dto);
+    // H7- Incorporar ficha
+    void solicitarIncorporarFicha(Long idFicha);
+    void procesarFichaIncorporada(FichaIncorporadaDTO dto);
+    void procesarIncorporacionRechazada(IncorporacionRechazadaDTO dto);
+
 }

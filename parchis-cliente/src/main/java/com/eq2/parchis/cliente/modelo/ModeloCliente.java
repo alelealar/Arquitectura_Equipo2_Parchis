@@ -40,6 +40,7 @@ public class ModeloCliente implements IModeloCliente {
     // Lugar de cada ficha de la partida, por id.
     private final Map<Long, FichaDTO> fichas = new LinkedHashMap<>();
     private FichaMovidaDTO ultimoMovimiento;
+    private FichaIncorporadaDTO ultimaIncorporacion;
 
     // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
@@ -290,6 +291,36 @@ public class ModeloCliente implements IModeloCliente {
     @Override
     public FichaMovidaDTO getUltimoMovimiento() {
         return ultimoMovimiento;
+    }
+
+    @Override
+    public void actualizarFichaIncorporada(FichaIncorporadaDTO dto) {
+        if (dto == null || !Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        registrarFicha(dto.getFichaIncorporada());
+        registrarFicha(dto.getFichaCapturada());
+        fichasMovibles = List.copyOf(dto.getFichasMovibles());
+        ultimaIncorporacion = dto;
+        ultimoError = null;
+        notificarObservers(TipoActualizacionModelo.FICHA_INCORPORADA);
+    }
+
+    @Override
+    public void registrarIncorporacionRechazada(IncorporacionRechazadaDTO dto) {
+        if (dto == null) {
+            return;
+        }
+        if (dto.getIdPartida() != null && !Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        this.ultimoError = dto.getMotivo();
+        notificarObservers(TipoActualizacionModelo.INCORPORACION_RECHAZADA);
+    }
+
+    @Override
+    public FichaIncorporadaDTO getUltimaIncorporacion() {
+        return ultimaIncorporacion;
     }
 
     // El servidor no movió la ficha; las fichas movibles no cambian.

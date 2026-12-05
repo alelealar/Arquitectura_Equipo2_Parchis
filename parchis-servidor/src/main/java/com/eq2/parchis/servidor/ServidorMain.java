@@ -4,20 +4,11 @@ import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.red.ConfiguracionRed;
 
 import com.eq2.parchis.servidor.bus.BusEventosServidor;
+import com.eq2.parchis.servidor.gestores.*;
 import com.eq2.parchis.servidor.red.ProxyServidor;
 import com.eq2.parchis.servidor.red.RegistroConexiones;
 
 import com.eq2.parchis.servidor.dominio.Partida;
-
-import com.eq2.parchis.servidor.gestores.IGestorTurno;
-import com.eq2.parchis.servidor.gestores.GestorTurno;
-import com.eq2.parchis.servidor.gestores.IGestorDado;
-import com.eq2.parchis.servidor.gestores.GestorDado;
-import com.eq2.parchis.servidor.gestores.GestorSala;
-import com.eq2.parchis.servidor.gestores.IGestorFichas;
-import com.eq2.parchis.servidor.gestores.GestorFichas;
-import com.eq2.parchis.servidor.gestores.IGestorTablero;
-import com.eq2.parchis.servidor.gestores.GestorTablero;
 
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.mediador.MediadorServidor;

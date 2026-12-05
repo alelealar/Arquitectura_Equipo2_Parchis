@@ -4,14 +4,8 @@ import com.eq2.parchis.cliente.modelo.IModeloCliente;
 
 import com.eq2.parchis.comunes.bus.IBusEventos;
 
-import com.eq2.parchis.comunes.dtos.DadoLanzadoDTO;
-import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
-import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
-import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
-import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
-import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.dtos.*;
+import com.eq2.parchis.comunes.eventos.SolicitarIncorporarFichaEvento;
 import com.eq2.parchis.comunes.eventos.SolicitarMoverFichaEvento;
 
 import com.eq2.parchis.comunes.eventos.SolicitarLanzarDadoEvento;
@@ -75,6 +69,22 @@ public class ControlPartida implements IControlPartida {
     @Override
     public void procesarMovimientoRechazado(MovimientoRechazadoDTO dto) {
         ejecutarEnEDT(() -> modelo.registrarMovimientoRechazado(dto));
+    }
+
+    @Override
+    public void solicitarIncorporarFicha(Long idFicha) {
+        SolicitudIncorporarFichaDTO dto = new SolicitudIncorporarFichaDTO(modelo.getIdPartida(), idFicha);
+        bus.publicar(new SolicitarIncorporarFichaEvento(dto));
+    }
+
+    @Override
+    public void procesarFichaIncorporada(FichaIncorporadaDTO dto) {
+        ejecutarEnEDT(() -> modelo.actualizarFichaIncorporada(dto));
+    }
+
+    @Override
+    public void procesarIncorporacionRechazada(IncorporacionRechazadaDTO dto) {
+        ejecutarEnEDT(() -> modelo.registrarIncorporacionRechazada(dto));
     }
 
     /**
