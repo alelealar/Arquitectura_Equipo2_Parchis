@@ -4,8 +4,8 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * Datos con los que arranca la partida: jugadores en orden de turno
- * y quién tiene el primer turno.
+ * Datos con los que arranca la partida: jugadores en orden de turno,
+ * quién tiene el primer turno y dónde está cada ficha.
  */
 public class PartidaIniciadaDTO implements Serializable {
 
@@ -14,11 +14,18 @@ public class PartidaIniciadaDTO implements Serializable {
     private final Long idPartida;
     private final List<JugadorDTO> jugadores;
     private final Long idJugadorEnTurno;
+    private final List<FichaDTO> fichas;
 
     public PartidaIniciadaDTO(Long idPartida, List<JugadorDTO> jugadores, Long idJugadorEnTurno) {
+        this(idPartida, jugadores, idJugadorEnTurno, List.of());
+    }
+
+    public PartidaIniciadaDTO(Long idPartida, List<JugadorDTO> jugadores, Long idJugadorEnTurno,
+                              List<FichaDTO> fichas) {
         this.idPartida = idPartida;
         this.jugadores = List.copyOf(jugadores);
         this.idJugadorEnTurno = idJugadorEnTurno;
+        this.fichas = List.copyOf(fichas);
     }
 
     public Long getIdPartida() {
@@ -31,5 +38,9 @@ public class PartidaIniciadaDTO implements Serializable {
 
     public Long getIdJugadorEnTurno() {
         return idJugadorEnTurno;
+    }
+
+    public List<FichaDTO> getFichas() {
+        return fichas;
     }
 }

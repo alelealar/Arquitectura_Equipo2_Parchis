@@ -85,7 +85,8 @@ public class GestorSala implements IGestorSala {
         solicitudesPendientes.clear();
         List<JugadorDTO> jugadores = partida.getJugadores().stream().map(this::convertir).toList();
         Long idJugadorEnTurno = partida.getTurnoActual().getJugadorActual().getIdJugador();
-        PartidaIniciadaDTO dto = new PartidaIniciadaDTO(partida.getIdPartida(), jugadores, idJugadorEnTurno);
+        PartidaIniciadaDTO dto = new PartidaIniciadaDTO(partida.getIdPartida(), jugadores, idJugadorEnTurno,
+                ConversorFichas.todas(partida));
         return new ResultadoInicio(dto, new ArrayList<>(jugadoresPorConexion.keySet()));
     }
 

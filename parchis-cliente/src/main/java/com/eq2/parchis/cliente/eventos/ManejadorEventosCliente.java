@@ -16,6 +16,8 @@ import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
 import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
 import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
 import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
+import com.eq2.parchis.comunes.eventos.FichaMovidaEvento;
+import com.eq2.parchis.comunes.eventos.MovimientoRechazadoEvento;
 
 import java.util.Objects;
 
@@ -35,6 +37,13 @@ public class ManejadorEventosCliente implements ISubscriptor {
         this.controlador = Objects.requireNonNull(controlador);
         this.busEventos = Objects.requireNonNull(busEventos);
         suscribirEventos();
+        suscribirEventosFichas();
+    }
+
+    // Eventos del movimiento de fichas.
+    private void suscribirEventosFichas() {
+        busEventos.suscribir(FichaMovidaEvento.class, this);
+        busEventos.suscribir(MovimientoRechazadoEvento.class, this);
     }
 
     // Constructor del modo sala; además atiende los eventos de la sala.
@@ -75,6 +84,8 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case TurnoCambiadoEvento turnoCambiado -> procesarTurnoCambiado(turnoCambiado);
             case PenalizacionEvento penalizacion -> procesarPenalizacion(penalizacion);
             case LanzamientoRechazadoEvento rechazo -> procesarLanzamientoRechazado(rechazo);
+            case FichaMovidaEvento movida -> controlador.procesarFichaMovida(movida.getDto());
+            case MovimientoRechazadoEvento rechazo -> controlador.procesarMovimientoRechazado(rechazo.getDto());
             // Eventos de la sala.
             case IngresoConfirmadoEvento ingreso -> controlConexion.ingresoConfirmado(ingreso.getDto());
             case SolicitudAnfitrionEvento solicitud -> controlConexion.solicitudRecibida(solicitud.getDto());

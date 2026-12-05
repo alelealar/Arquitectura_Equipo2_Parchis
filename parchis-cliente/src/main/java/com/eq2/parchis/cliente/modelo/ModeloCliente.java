@@ -5,7 +5,9 @@ import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
 import com.eq2.parchis.comunes.eventos.*;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -34,6 +36,10 @@ public class ModeloCliente implements IModeloCliente {
     private final List<JugadorDTO> jugadores = new ArrayList<>();
     private final List<SolicitudEntrante> solicitudesEntrantes = new ArrayList<>();
     private String mensajeError;
+
+    // Lugar de cada ficha de la partida, por id.
+    private final Map<Long, FichaDTO> fichas = new LinkedHashMap<>();
+    private FichaMovidaDTO ultimoMovimiento;
 
     // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
@@ -103,6 +109,7 @@ public class ModeloCliente implements IModeloCliente {
             return;
         }
         ultimaPenalizacion = dto;
+        registrarFicha(dto.getFichaPenalizada());
         fichasMovibles = List.of();
         notificarObservers(TipoActualizacionModelo.PENALIZACION);
     }
@@ -248,6 +255,8 @@ public class ModeloCliente implements IModeloCliente {
         jugadores.addAll(dto.getJugadores());
         solicitudesEntrantes.clear();
         idJugadorActual = dto.getIdJugadorEnTurno();
+        fichas.clear();
+        dto.getFichas().forEach(this::registrarFicha);
         mensajeError = null;
         estadoConexion = EstadoConexion.EN_PARTIDA;
         notificarObservers(TipoActualizacionModelo.PARTIDA_INICIADA);
@@ -258,5 +267,44 @@ public class ModeloCliente implements IModeloCliente {
     public void registrarInicioRechazado(String motivo) {
         mensajeError = motivo;
         notificarObservers(TipoActualizacionModelo.INICIO_RECHAZADO);
+    }
+
+    // Una ficha se movió: se actualizan las que cambiaron y lo que queda por mover.
+    @Override
+    public void actualizarFichas(FichaMovidaDTO dto) {
+        if (!Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        dto.getFichasCambiadas().forEach(this::registrarFicha);
+        fichasMovibles = List.copyOf(dto.getFichasMovibles());
+        ultimoMovimiento = dto;
+        ultimoError = null;
+        notificarObservers(TipoActualizacionModelo.FICHA_MOVIDA);
+    }
+
+    @Override
+    public List<FichaDTO> getFichas() {
+        return List.copyOf(fichas.values());
+    }
+
+    @Override
+    public FichaMovidaDTO getUltimoMovimiento() {
+        return ultimoMovimiento;
+    }
+
+    // El servidor no movió la ficha; las fichas movibles no cambian.
+    @Override
+    public void registrarMovimientoRechazado(MovimientoRechazadoDTO dto) {
+        if (dto.getIdPartida() != null && !Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        ultimoError = dto.getMotivo();
+        notificarObservers(TipoActualizacionModelo.MOVIMIENTO_RECHAZADO);
+    }
+
+    private void registrarFicha(FichaDTO ficha) {
+        if (ficha != null) {
+            fichas.put(ficha.getIdFicha(), ficha);
+        }
     }
 }

@@ -5,9 +5,11 @@ import com.eq2.parchis.comunes.dtos.FichaDTO;
 import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
 import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
+import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
+import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
 
 import java.util.List;
 
@@ -60,4 +62,12 @@ public interface IModeloCliente {
     void registrarInicioRechazado(String motivo);
     String getMensajeError();
     boolean puedeIniciarPartida();
+
+    // Fichas en el tablero
+    void actualizarFichas(FichaMovidaDTO dto);
+    List<FichaDTO> getFichas();
+    FichaMovidaDTO getUltimoMovimiento();
+
+    // Guarda el motivo en el último error.
+    void registrarMovimientoRechazado(MovimientoRechazadoDTO dto);
 }

@@ -2,6 +2,7 @@ package com.eq2.parchis.servidor.gestores;
 
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.enums.ColorJugador;
+import com.eq2.parchis.comunes.enums.EstadoFicha;
 import com.eq2.parchis.comunes.enums.EstadoPartida;
 import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
@@ -108,6 +109,16 @@ class GestorSalaTest {
         assertEquals(List.of("Oliver", "Vale"), dto.getJugadores().stream().map(j -> j.getNombre()).toList());
         assertEquals(dto.getJugadores().get(0).getIdJugador(), dto.getIdJugadorEnTurno());
         assertEquals(List.of(1L, 2L), r.getConexionesJugadores());
+    }
+
+    @Test
+    void alIniciarSeEnvianLasFichasEnLaBase() {
+        salaConDosJugadores();
+
+        PartidaIniciadaDTO dto = sala.iniciarPartida(1).getPartida();
+
+        assertEquals(8, dto.getFichas().size());
+        assertTrue(dto.getFichas().stream().allMatch(f -> f.getEstado() == EstadoFicha.EN_BASE));
     }
 
     @Test

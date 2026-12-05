@@ -4,6 +4,8 @@ import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
+import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 
 /**
  * Contrato de acceso a las operaciones
@@ -21,4 +23,7 @@ public interface IMediadorServidor {
 
     // El anfitrión inicia la partida con los jugadores de la sala.
     ResultadoInicio iniciarPartida(long idConexionAnfitrion);
+
+    // El jugador en turno mueve una de sus fichas con el movimiento pendiente.
+    ResultadoMovimiento moverFicha(SolicitudMoverFichaDTO solicitud, Long idJugador);
 }

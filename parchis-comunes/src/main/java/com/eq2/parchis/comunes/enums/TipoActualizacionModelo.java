@@ -5,6 +5,8 @@ public enum TipoActualizacionModelo {
     TURNO_CAMBIADO,
     PENALIZACION,
     LANZAMIENTO_RECHAZADO,
+    FICHA_MOVIDA,
+    MOVIMIENTO_RECHAZADO,
 
     // Sala
     ESTADO_CONEXION,

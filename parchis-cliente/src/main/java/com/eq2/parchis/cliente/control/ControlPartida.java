@@ -8,7 +8,11 @@ import com.eq2.parchis.comunes.dtos.DadoLanzadoDTO;
 import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
 import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
+import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
+import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.eventos.SolicitarMoverFichaEvento;
 
 import com.eq2.parchis.comunes.eventos.SolicitarLanzarDadoEvento;
 
@@ -55,6 +59,22 @@ public class ControlPartida implements IControlPartida {
     @Override
     public void procesarLanzamientoRechazado(LanzamientoRechazadoDTO dto) {
         ejecutarEnEDT(() -> modelo.registrarRechazo(dto));
+    }
+
+    // Pide al servidor mover la ficha elegida con el movimiento pendiente.
+    @Override
+    public void solicitarMoverFicha(Long idFicha) {
+        bus.publicar(new SolicitarMoverFichaEvento(new SolicitudMoverFichaDTO(modelo.getIdPartida(), idFicha)));
+    }
+
+    @Override
+    public void procesarFichaMovida(FichaMovidaDTO dto) {
+        ejecutarEnEDT(() -> modelo.actualizarFichas(dto));
+    }
+
+    @Override
+    public void procesarMovimientoRechazado(MovimientoRechazadoDTO dto) {
+        ejecutarEnEDT(() -> modelo.registrarMovimientoRechazado(dto));
     }
 
     /**

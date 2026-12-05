@@ -33,6 +33,7 @@ public class VistaPartida extends JFrame implements IObservador {
         this.modelo = modelo;
 
         inicializarComponentes();
+        agregarPanelFichas();
 
         modelo.agregarObserver(this);
 
@@ -75,6 +76,13 @@ public class VistaPartida extends JFrame implements IObservador {
         panelPrincipal.add(panelInformacion, BorderLayout.NORTH);
         panelPrincipal.add(scroll, BorderLayout.CENTER);
         setContentPane(panelPrincipal);
+    }
+
+    // Agrega el panel para elegir y ver las fichas, y agranda la ventana para que quepa.
+    private void agregarPanelFichas() {
+        getContentPane().add(new PanelFichas(controlador, modelo), BorderLayout.SOUTH);
+        setSize(560, 600);
+        setLocationRelativeTo(null);
     }
 
     @Override

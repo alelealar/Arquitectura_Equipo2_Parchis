@@ -13,4 +13,7 @@ public interface IGestorTurno {
     void validarLanzamiento(Partida partida, Long idJugador);
 
     Long obtenerIdJugadorActual(Partida partida);
+
+    // Valida que el jugador pueda mover una ficha: su turno y un movimiento pendiente.
+    void validarMovimiento(Partida partida, Long idJugador);
 }

@@ -2,6 +2,8 @@ package com.eq2.parchis.servidor.mediador;
 
 import com.eq2.parchis.comunes.dtos.DadoLanzadoDTO;
 import com.eq2.parchis.comunes.dtos.FichaDTO;
+import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 import com.eq2.parchis.comunes.dtos.PenalizacionDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.TurnoCambiadoDTO;
@@ -11,11 +13,14 @@ import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.dominio.Turno;
 
 import com.eq2.parchis.servidor.gestores.IGestorDado;
+import com.eq2.parchis.servidor.gestores.IGestorFichas;
+import com.eq2.parchis.servidor.gestores.IGestorTablero;
 import com.eq2.parchis.servidor.gestores.IGestorSala;
 import com.eq2.parchis.servidor.gestores.IGestorTurno;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
 
 import java.util.Map;
 import java.util.Objects;
@@ -34,6 +39,10 @@ public class MediadorServidor implements IMediadorServidor {
     // Es null en el arranque de prueba sin sala (ServidorPruebaDado).
     private IGestorSala gestorSala;
 
+    // Se asignan con el constructor completo.
+    private IGestorFichas gestorFichas;
+    private IGestorTablero gestorTablero;
+
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
         this.gestorTurno = Objects.requireNonNull(gestorTurno);
         this.gestorDado = Objects.requireNonNull(gestorDado);
@@ -45,6 +54,15 @@ public class MediadorServidor implements IMediadorServidor {
                             Map<Long, Partida> partidas) {
         this(gestorTurno, gestorDado, partidas);
         this.gestorSala = Objects.requireNonNull(gestorSala);
+    }
+
+    // Constructor completo; la sala es null en el arranque de prueba sin sala.
+    public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorFichas gestorFichas,
+                            IGestorTablero gestorTablero, IGestorSala gestorSala, Map<Long, Partida> partidas) {
+        this(gestorTurno, gestorDado, partidas);
+        this.gestorFichas = Objects.requireNonNull(gestorFichas);
+        this.gestorTablero = Objects.requireNonNull(gestorTablero);
+        this.gestorSala = gestorSala;
     }
 
     // Delega en la sala.
@@ -122,7 +140,62 @@ public class MediadorServidor implements IMediadorServidor {
         }
     }
 
+    @Override
+    public ResultadoMovimiento moverFicha(SolicitudMoverFichaDTO solicitud, Long idJugador) {
+        if (solicitud == null || solicitud.getIdPartida() == null || solicitud.getIdFicha() == null) {
+            throw new IllegalArgumentException("La solicitud de movimiento es inválida.");
+        }
+        Partida partida = partidas.get(solicitud.getIdPartida());
+        if (partida == null) {
+            throw new IllegalStateException("La partida no existe.");
+        }
+        synchronized (partida) {
+            // 1. Validar el turno y la ficha elegida.
+            gestorTurno.validarMovimiento(partida, idJugador);
+            fichas().validarMovimiento(partida, idJugador, solicitud.getIdFicha());
+
+            // 2. Guardar dónde estaba cada ficha.
+            Map<Long, FichaDTO> antes = tablero().obtenerFichas(partida);
+
+            // 3. Mover la ficha.
+            int valorUsado = fichas().moverFicha(partida, solicitud.getIdFicha());
+
+            // 4. Reportar las fichas que cambiaron y las que aún se pueden mover.
+            FichaMovidaDTO fichaMovida = new FichaMovidaDTO(
+                    partida.getIdPartida(),
+                    idJugador,
+                    solicitud.getIdFicha(),
+                    valorUsado,
+                    tablero().compararCambios(antes, partida, solicitud.getIdFicha()),
+                    tablero().obtenerFichasMovibles(partida)
+            );
+
+            // 5. Detectar cambio de turno.
+            Long idJugadorActual = gestorTurno.obtenerIdJugadorActual(partida);
+            TurnoCambiadoDTO turnoCambiado = null;
+            if (!Objects.equals(idJugador, idJugadorActual)) {
+                turnoCambiado = new TurnoCambiadoDTO(partida.getIdPartida(), idJugador, idJugadorActual);
+            }
+            return new ResultadoMovimiento(fichaMovida, turnoCambiado);
+        }
+    }
+
     //METODOS PRIVADOS AUXILIARES
+
+    // Falla si el mediador se creó sin los gestores de fichas.
+    private IGestorFichas fichas() {
+        if (gestorFichas == null) {
+            throw new IllegalStateException("El servidor no tiene gestor de fichas configurado.");
+        }
+        return gestorFichas;
+    }
+
+    private IGestorTablero tablero() {
+        if (gestorTablero == null) {
+            throw new IllegalStateException("El servidor no tiene gestor de tablero configurado.");
+        }
+        return gestorTablero;
+    }
 
     // Falla si el servidor arrancó sin sala (ServidorPruebaDado).
     private IGestorSala sala() {

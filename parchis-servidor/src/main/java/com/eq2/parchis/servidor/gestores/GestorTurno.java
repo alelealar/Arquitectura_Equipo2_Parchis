@@ -77,4 +77,24 @@ public class GestorTurno implements IGestorTurno{
         }
         return partida.getTurnoActual().getJugadorActual().getIdJugador();
     }
+
+    @Override
+    public void validarMovimiento(Partida partida, Long idJugador) {
+        if (partida == null) {
+            throw new IllegalStateException("La partida no existe.");
+        }
+        if (partida.getEstadoPartida() != EstadoPartida.EN_CURSO) {
+            throw new IllegalStateException("La partida no se encuentra en curso.");
+        }
+        Turno turno = partida.getTurnoActual();
+        if (turno == null || turno.getJugadorActual() == null) {
+            throw new IllegalStateException("No existe un turno activo.");
+        }
+        if (!esTurnoDelJugador(partida, idJugador)) {
+            throw new IllegalStateException("No es el turno del jugador.");
+        }
+        if (turno.getMovimientosPendientes().isEmpty()) {
+            throw new IllegalStateException("No tienes movimientos pendientes; primero lanza el dado.");
+        }
+    }
 }

@@ -17,6 +17,11 @@ import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
 import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
 import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
 import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
+import com.eq2.parchis.comunes.eventos.SolicitarMoverFichaEvento;
+import com.eq2.parchis.comunes.eventos.FichaMovidaEvento;
+import com.eq2.parchis.comunes.eventos.MovimientoRechazadoEvento;
+import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
+import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
@@ -25,6 +30,7 @@ import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
+import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
 
 import com.eq2.parchis.servidor.red.RegistroConexiones;
 import com.eq2.parchis.servidor.red.ConexionCerradaEvento;
@@ -47,6 +53,12 @@ public class ManejadorEventosServidor implements ISubscriptor {
         this.mediador = Objects.requireNonNull(mediador);
         this.registroConexiones = Objects.requireNonNull(registroConexiones);
         suscribirEventos();
+        suscribirEventosFichas();
+    }
+
+    // Eventos del movimiento de fichas.
+    private void suscribirEventosFichas() {
+        bus.suscribir(SolicitarMoverFichaEvento.class, this);
     }
 
     /**
@@ -73,6 +85,8 @@ public class ManejadorEventosServidor implements ISubscriptor {
             case ConectarEvento conectar -> procesarConectar(conectar);
             case ResponderSolicitudEvento respuesta -> procesarResponder(respuesta);
             case IniciarPartidaEvento iniciar -> procesarIniciar(iniciar);
+            // Eventos del movimiento de fichas.
+            case SolicitarMoverFichaEvento mover -> procesarMoverFicha(mover);
             default -> {
                 // Evento no atendido por este manejador.
             }
@@ -128,6 +142,37 @@ public class ManejadorEventosServidor implements ISubscriptor {
         if (resultado.huboCambioTurno()) {
             bus.publicar(new TurnoCambiadoEvento(resultado.getTurnoCambiado()));
         }
+    }
+
+    // El jugador en turno mueve una ficha; todos ven el resultado y el cambio de turno.
+    // Si no se puede, solo el solicitante recibe el motivo.
+    private void procesarMoverFicha(SolicitarMoverFichaEvento evento) {
+        Long idConexion = evento.getIdConexionOrigen();
+        if (idConexion == null) {
+            return;
+        }
+        Long idJugador = registroConexiones.obtenerIdJugador(idConexion);
+        ResultadoMovimiento resultado;
+        try {
+            if (idJugador == null) {
+                throw new IllegalStateException("La conexión no tiene un jugador registrado.");
+            }
+            resultado = mediador.moverFicha(evento.getDto(), idJugador);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            publicarMovimientoRechazado(idConexion, evento.getDto(), e.getMessage());
+            return;
+        }
+        bus.publicar(new FichaMovidaEvento(resultado.getFichaMovida()));
+        if (resultado.huboCambioTurno()) {
+            bus.publicar(new TurnoCambiadoEvento(resultado.getTurnoCambiado()));
+        }
+    }
+
+    private void publicarMovimientoRechazado(Long idConexion, SolicitudMoverFichaDTO solicitud, String motivo) {
+        Long idPartida = solicitud != null ? solicitud.getIdPartida() : null;
+        Long idFicha = solicitud != null ? solicitud.getIdFicha() : null;
+        bus.publicar(new MovimientoRechazadoEvento(
+                new MovimientoRechazadoDTO(idPartida, idFicha, motivo), idConexion));
     }
 
     /**

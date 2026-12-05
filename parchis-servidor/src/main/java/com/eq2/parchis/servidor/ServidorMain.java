@@ -14,6 +14,10 @@ import com.eq2.parchis.servidor.gestores.GestorTurno;
 import com.eq2.parchis.servidor.gestores.IGestorDado;
 import com.eq2.parchis.servidor.gestores.GestorDado;
 import com.eq2.parchis.servidor.gestores.GestorSala;
+import com.eq2.parchis.servidor.gestores.IGestorFichas;
+import com.eq2.parchis.servidor.gestores.GestorFichas;
+import com.eq2.parchis.servidor.gestores.IGestorTablero;
+import com.eq2.parchis.servidor.gestores.GestorTablero;
 
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
 import com.eq2.parchis.servidor.mediador.MediadorServidor;
@@ -49,9 +53,12 @@ public class ServidorMain {
         // 4. Instanciar los gestores.
         IGestorTurno gestorTurno = new GestorTurno();
         IGestorDado gestorDado = new GestorDado();
+        IGestorFichas gestorFichas = new GestorFichas();
+        IGestorTablero gestorTablero = new GestorTablero();
 
         // 5. Instanciar el mediador con la sala de la partida.
-        IMediadorServidor mediador = new MediadorServidor(gestorTurno, gestorDado, crearSala(partidas), partidas);
+        IMediadorServidor mediador = new MediadorServidor(gestorTurno, gestorDado, gestorFichas, gestorTablero,
+                crearSala(partidas), partidas);
 
         // 6. Instanciar el manejador de eventos; se suscribe al bus al crearse.
         new ManejadorEventosServidor(bus, mediador, registroConexiones);
