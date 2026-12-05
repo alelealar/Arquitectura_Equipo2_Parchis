@@ -6,7 +6,7 @@ package com.eq2.parchis.comunes.red;
 public final class ConfiguracionRed {
 
     // Puerto que usa el servidor si no se le pasa otro como argumento.
-    public static final int PUERTO_POR_DEFECTO = 5000;
+    public static final int PUERTO_POR_DEFECTO = 5050;
 
 
     // El LanzadorServidor del cliente espera esta línea antes de conectarse.

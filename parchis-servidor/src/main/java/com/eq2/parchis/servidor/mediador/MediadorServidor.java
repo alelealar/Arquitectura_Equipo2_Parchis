@@ -171,9 +171,14 @@ public class MediadorServidor implements IMediadorServidor {
                 }
             }
             boolean huboCaptura = idFichaCapturada != null;
-            boolean bonoPendiente = partida.isBonoCapturaPendiente();
-            Integer valorBono = bonoPendiente ? 20 : null;
-            boolean bonoPerdido = partida.isBonoCapturaPerdido();
+            boolean bonoPendiente = partida.isBonoCapturaPendiente() || partida.isBonoMetaPendiente();
+            Integer valorBono = null;
+            if (partida.isBonoCapturaPendiente() || partida.isBonoCapturaPerdido()) {
+                valorBono = 20;
+            } else if (partida.isBonoMetaPendiente() || partida.isBonoMetaPerdido()) {
+                valorBono = 10;
+            }
+            boolean bonoPerdido = partida.isBonoCapturaPerdido() || partida.isBonoMetaPerdido();
 
             // 4. Reportar las fichas que cambiaron y las que aún se pueden mover.
             FichaMovidaDTO fichaMovida = new FichaMovidaDTO(

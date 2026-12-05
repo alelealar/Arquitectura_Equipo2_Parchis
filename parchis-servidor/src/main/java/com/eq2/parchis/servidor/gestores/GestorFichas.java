@@ -98,6 +98,11 @@ public class GestorFichas implements IGestorFichas {
     }
 
     private int valorMovimientoEsperado(Partida partida) {
+        if (partida != null && partida.isBonoMetaPendiente()
+                && partida.getTurnoActual() != null
+                && partida.getTurnoActual().getMovimientosPendientes().contains(10)) {
+            return 10;
+        }
         if (partida != null && partida.isBonoCapturaPendiente()
                 && partida.getTurnoActual() != null
                 && partida.getTurnoActual().getMovimientosPendientes().contains(20)) {

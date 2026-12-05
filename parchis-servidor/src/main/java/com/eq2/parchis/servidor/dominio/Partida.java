@@ -59,6 +59,12 @@ public class Partida {
     /** Indica si el último bono de 20 por captura se perdió por falta de movimiento válido. */
     private boolean bonoCapturaPerdido;
 
+    /** Indica si el bono de 10 por llegar a la meta espera que el jugador elija una ficha. */
+    private boolean bonoMetaPendiente;
+
+    /** Indica si el bono de 10 no pudo usarse porque ninguna ficha tenía movimiento válido. */
+    private boolean bonoMetaPerdido;
+
     private final IDado dado;
 
     // Máximo de jugadores en la sala.
@@ -200,6 +206,7 @@ public class Partida {
         }
 
         this.bonoCapturaPerdido = false;
+        this.bonoMetaPerdido = false;
         this.bonoCapturaPendiente = false;
 
         if (tablero != null) {
@@ -313,8 +320,16 @@ public class Partida {
             fichasDisponibles.clear();
             return;
         }
+        bonoMetaPendiente = false;
+        bonoMetaPerdido = false;
         aplicarBono(10);
         calcularMovimientosDisponibles(10);
+        if (turnoActual != null && turnoActual.getMovimientosPendientes().contains(10)
+                && !fichasDisponibles.isEmpty()) {
+            bonoMetaPendiente = true;
+        } else {
+            bonoMetaPerdido = true;
+        }
     }
 
     public void evaluarFinPartida() {
@@ -456,19 +471,24 @@ public class Partida {
         }
 
         this.bonoCapturaPerdido = false;
+        this.bonoMetaPerdido = false;
 
-        if (this.bonoCapturaPendiente && turnoActual.getMovimientosPendientes().contains(20)) {
-            if (fichaAMover.getEstado() == EstadoFicha.EN_BASE || !tablero.verificarTrayectoriaLibre(fichaAMover, 20)) {
+        int valorBono = bonoCapturaPendiente && turnoActual.getMovimientosPendientes().contains(20)
+                ? 20
+                : bonoMetaPendiente && turnoActual.getMovimientosPendientes().contains(10) ? 10 : 0;
+        if (valorBono > 0) {
+            if (fichaAMover.getEstado() == EstadoFicha.EN_BASE || !tablero.verificarTrayectoriaLibre(fichaAMover, valorBono)) {
                 return;
             }
             if (fichaAMover.getEstado() == EstadoFicha.EN_PASILLO) {
-                tablero.aplicarMovimientoConRebote(fichaAMover, 20);
+                tablero.aplicarMovimientoConRebote(fichaAMover, valorBono);
             } else {
-                tablero.procesarAvance(fichaAMover, 20);
+                tablero.procesarAvance(fichaAMover, valorBono);
             }
             turnoActual.setUltimaFichaMovida(fichaAMover);
-            turnoActual.getMovimientosPendientes().remove(Integer.valueOf(20));
-            this.bonoCapturaPendiente = turnoActual.getMovimientosPendientes().contains(20);
+            turnoActual.getMovimientosPendientes().remove(Integer.valueOf(valorBono));
+            this.bonoCapturaPendiente = valorBono == 20 && turnoActual.getMovimientosPendientes().contains(20);
+            this.bonoMetaPendiente = valorBono == 10 && turnoActual.getMovimientosPendientes().contains(10);
 
             Casilla casillaDestino = fichaAMover.getCasillaActual();
             ResultadoCasillaDestino estadoCasilla = tablero.evaluarCasillaDestino(casillaDestino, fichaAMover);
@@ -620,6 +640,14 @@ public class Partida {
 
     public void setBonoCapturaPendiente(boolean bonoCapturaPendiente) {
         this.bonoCapturaPendiente = bonoCapturaPendiente;
+    }
+
+    public boolean isBonoMetaPendiente() {
+        return bonoMetaPendiente;
+    }
+
+    public boolean isBonoMetaPerdido() {
+        return bonoMetaPerdido;
     }
 
     // Altas de jugadores en la sala, antes de iniciar.

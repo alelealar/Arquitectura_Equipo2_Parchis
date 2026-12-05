@@ -44,9 +44,9 @@ public class ModeloCliente implements IModeloCliente {
 
     private boolean ultimaCaptura;
     private Long idUltimaFichaCapturada;
-    private boolean bonoCapturaPendiente;
-    private Integer valorBonoCaptura;
-    private boolean bonoCapturaPerdido;
+    private boolean bonoPendiente;
+    private Integer valorBono;
+    private boolean bonoPerdido;
 
     // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
@@ -175,16 +175,16 @@ public class ModeloCliente implements IModeloCliente {
         return idUltimaFichaCapturada;
     }
 
-    public boolean isBonoCapturaPendiente() {
-        return bonoCapturaPendiente;
+    public boolean isBonoPendiente() {
+        return bonoPendiente;
     }
 
-    public Integer getValorBonoCaptura() {
-        return valorBonoCaptura;
+    public Integer getValorBono() {
+        return valorBono;
     }
 
-    public boolean isBonoCapturaPerdido() {
-        return bonoCapturaPerdido;
+    public boolean isBonoPerdido() {
+        return bonoPerdido;
     }
 
     // Nombre con el que el jugador pidió entrar.
@@ -307,9 +307,9 @@ public class ModeloCliente implements IModeloCliente {
         ultimoMovimiento = dto;
         ultimaCaptura = dto.isHuboCaptura();
         idUltimaFichaCapturada = dto.getIdFichaCapturada();
-        bonoCapturaPendiente = dto.isBonoPendiente();
-        valorBonoCaptura = dto.getValorBono();
-        bonoCapturaPerdido = dto.isBonoPerdido();
+        bonoPendiente = dto.isBonoPendiente();
+        valorBono = dto.getValorBono();
+        bonoPerdido = dto.isBonoPerdido();
         ultimoError = null;
         notificarObservers(TipoActualizacionModelo.FICHA_MOVIDA);
     }

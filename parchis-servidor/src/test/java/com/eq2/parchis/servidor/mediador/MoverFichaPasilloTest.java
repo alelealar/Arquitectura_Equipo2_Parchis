@@ -94,6 +94,8 @@ class MoverFichaPasilloTest {
         FichaMovidaDTO movida = resultado.getFichaMovida();
         assertEquals(4, movida.getValorUsado());
         assertEquals(EstadoFicha.EN_META, cambiada(resultado, ficha).getEstado());
+        assertTrue(movida.isBonoPendiente());
+        assertEquals(10, movida.getValorBono());
         // El premio de 10 casillas se usa con otra ficha, sin cambiar el turno.
         assertFalse(resultado.huboCambioTurno());
         assertEquals(List.of(otra.getIdFicha()),
@@ -101,6 +103,7 @@ class MoverFichaPasilloTest {
 
         ResultadoMovimiento premio = mover(otra);
         assertEquals(10, premio.getFichaMovida().getValorUsado());
+        assertFalse(premio.getFichaMovida().isBonoPendiente());
         assertEquals(10, cambiada(premio, otra).getPasosDados());
         assertTrue(premio.huboCambioTurno());
     }
@@ -115,6 +118,9 @@ class MoverFichaPasilloTest {
 
         assertEquals(EstadoFicha.EN_META, ficha.getEstado());
         assertTrue(resultado.getFichaMovida().getFichasMovibles().isEmpty());
+        assertFalse(resultado.getFichaMovida().isBonoPendiente());
+        assertTrue(resultado.getFichaMovida().isBonoPerdido());
+        assertEquals(10, resultado.getFichaMovida().getValorBono());
         assertTrue(resultado.huboCambioTurno());
     }
 

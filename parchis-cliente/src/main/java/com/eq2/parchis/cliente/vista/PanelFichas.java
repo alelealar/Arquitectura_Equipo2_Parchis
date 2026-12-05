@@ -67,16 +67,16 @@ public class PanelFichas extends JPanel implements IObservador {
         if (!modelo.esMiTurno()) {
             return;
         }
-        boolean hayBono20 = (modelo instanceof ModeloCliente mc)
-                && mc.isBonoCapturaPendiente()
-                && mc.getValorBonoCaptura() != null;
+        boolean hayBono = (modelo instanceof ModeloCliente mc)
+                && mc.isBonoPendiente()
+                && mc.getValorBono() != null;
 
         for (FichaDTO ficha : modelo.getFichasMovibles()) {
             if (ficha.getEstado() == EstadoFicha.EN_BASE) {
                 continue;
             }
-            String etiqueta = hayBono20
-                    ? "Bono +" + ((ModeloCliente) modelo).getValorBonoCaptura() + " en ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")"
+            String etiqueta = hayBono
+                    ? "Bono +" + ((ModeloCliente) modelo).getValorBono() + " en ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")"
                     : "Mover ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")";
             JButton boton = new JButton(etiqueta);
             boton.addActionListener(e -> controlador.solicitarMoverFicha(ficha.getIdFicha()));
@@ -105,7 +105,7 @@ public class PanelFichas extends JPanel implements IObservador {
         if (movimiento.isBonoPendiente() && movimiento.getValorBono() != null) {
             base += " Bono de " + movimiento.getValorBono() + ": elige ficha.";
         } else if (movimiento.isBonoPerdido()) {
-            base += " Bono de 20 perdido (sin movimiento válido).";
+            base += " Bono de " + movimiento.getValorBono() + " perdido (sin movimiento válido).";
         }
         lblUltimoMovimiento.setText(base);
     }

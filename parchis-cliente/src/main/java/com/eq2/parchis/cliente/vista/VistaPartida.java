@@ -122,7 +122,7 @@ public class VistaPartida extends JFrame implements IObservador {
                     if (mov.isBonoPendiente() && mov.getValorBono() != null) {
                         registrar("  Bono de " + mov.getValorBono() + " disponible: selecciona ficha.");
                     } else if (mov.isBonoPerdido()) {
-                        registrar("  Bono de 20 perdido por no tener movimiento válido.");
+                        registrar("  Bono de " + mov.getValorBono() + " perdido por no tener movimiento válido.");
                     }
                 }
             }
