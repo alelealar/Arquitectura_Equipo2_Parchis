@@ -18,7 +18,7 @@ import javax.swing.SwingUtilities;
 import java.util.Objects;
 
 /**
- * Controlador del CU Conectar partida (H3): traduce las acciones de la sala
+ * Controlador del CU Conectar partida: traduce las acciones de la sala
  * en eventos y las respuestas del servidor en cambios del modelo.
  */
 public class ControlConexion implements IControlConexion {

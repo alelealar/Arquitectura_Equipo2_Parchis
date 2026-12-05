@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Fachada que coordina las operaciones
+ * Mediador que coordina las operaciones
  * de los gestores del servidor.
  */
 public class MediadorServidor implements IMediadorServidor {
@@ -31,7 +31,7 @@ public class MediadorServidor implements IMediadorServidor {
 
     private final Map<Long, Partida> partidas;
 
-    // H3: null cuando el servidor corre sin sala (--prueba-h5).
+    // Es null en el arranque de prueba sin sala (ServidorPruebaDado).
     private IGestorSala gestorSala;
 
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
@@ -40,26 +40,26 @@ public class MediadorServidor implements IMediadorServidor {
         this.partidas = Objects.requireNonNull(partidas);
     }
 
-    // H3: constructor para el servidor que abre una sala.
+    // Constructor para el servidor que abre una sala.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorSala gestorSala,
                             Map<Long, Partida> partidas) {
         this(gestorTurno, gestorDado, partidas);
         this.gestorSala = Objects.requireNonNull(gestorSala);
     }
 
-    // H3: delega en la sala.
+    // Delega en la sala.
     @Override
     public ResultadoConexion conectarJugador(long idConexion, String nombre) {
         return sala().conectarJugador(idConexion, nombre);
     }
 
-    // H3: delega en la sala.
+    // Delega en la sala.
     @Override
     public ResultadoConexion responderSolicitud(long idConexionAnfitrion, long idSolicitud, boolean aceptada) {
         return sala().responderSolicitud(idConexionAnfitrion, idSolicitud, aceptada);
     }
 
-    // H3: delega en la sala.
+    // Delega en la sala.
     @Override
     public ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
         return sala().iniciarPartida(idConexionAnfitrion);
@@ -124,7 +124,7 @@ public class MediadorServidor implements IMediadorServidor {
 
     //METODOS PRIVADOS AUXILIARES
 
-    // H3: falla si el servidor arrancó sin sala (--prueba-h5).
+    // Falla si el servidor arrancó sin sala (ServidorPruebaDado).
     private IGestorSala sala() {
         if (gestorSala == null) {
             throw new IllegalStateException("El servidor no tiene sala configurada.");

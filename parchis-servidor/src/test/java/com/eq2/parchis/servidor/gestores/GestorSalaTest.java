@@ -14,7 +14,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** H3: camino principal de la sala e inicio de la partida. */
+/** Camino principal de la sala e inicio de la partida. */
 class GestorSalaTest {
 
     private Partida partida;

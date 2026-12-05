@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** H3: el recorrido del cliente en la sala, del bus hasta el modelo, sin red. */
+/** El recorrido del cliente en la sala, del bus hasta el modelo, sin red. */
 class ControlConexionTest {
 
     private static final JugadorDTO OLIVER = new JugadorDTO(1L, "Oliver", ColorJugador.ROJO);

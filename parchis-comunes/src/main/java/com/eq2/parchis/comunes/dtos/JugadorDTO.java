@@ -6,7 +6,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * Datos públicos de un jugador de la sala (H3).
+ * Datos públicos de un jugador de la sala.
  */
 public class JugadorDTO implements Serializable {
 

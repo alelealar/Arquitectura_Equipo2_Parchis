@@ -6,7 +6,7 @@ import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 
 /**
- * Contrato del controlador del CU Conectar partida (H3).
+ * Contrato del controlador del CU Conectar partida.
  */
 public interface IControlConexion {
 

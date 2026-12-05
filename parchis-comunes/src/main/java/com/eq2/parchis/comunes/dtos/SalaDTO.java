@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
- * Estado de la sala que recibe un jugador al ser admitido (H3).
+ * Estado de la sala que recibe un jugador al ser admitido.
  */
 public class SalaDTO implements Serializable {
 

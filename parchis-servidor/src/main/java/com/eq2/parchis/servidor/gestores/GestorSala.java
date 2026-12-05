@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Administra quién entra a la partida antes de iniciarla (H3).
+ * Administra quién entra a la partida antes de iniciarla.
  * El primero en conectarse es el anfitrión; los demás esperan su aprobación.
  */
 public class GestorSala implements IGestorSala {

@@ -5,7 +5,7 @@ import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import java.util.Objects;
 
 /**
- * Avisa al anfitrión que un jugador pide entrar (H3).
+ * Avisa al anfitrión que un jugador pide entrar.
  */
 public class SolicitudAnfitrionEvento extends EventoDeServidor {
 

@@ -38,7 +38,7 @@ public interface IModeloCliente {
     boolean esMiTurno();
     boolean puedeLanzarDado();
 
-    // H3: sala
+    // Sala
     void setNombreJugador(String nombre);
     void setEstadoConexion(EstadoConexion estado);
     void actualizarSala(SalaDTO sala);
@@ -46,7 +46,7 @@ public interface IModeloCliente {
     void agregarSolicitud(SolicitudEntrante solicitud);
     void quitarSolicitud(long idSolicitud);
 
-    // H3: consultas de la sala
+    // Consultas de la sala
     String getNombreJugador();
     EstadoConexion getEstadoConexion();
     JugadorDTO getJugadorLocal();
@@ -55,7 +55,7 @@ public interface IModeloCliente {
     List<SolicitudEntrante> getSolicitudesEntrantes();
     boolean esAnfitrion();
 
-    // H3: inicio de la partida
+    // Inicio de la partida
     void iniciarPartida(PartidaIniciadaDTO dto);
     void registrarInicioRechazado(String motivo);
     String getMensajeError();

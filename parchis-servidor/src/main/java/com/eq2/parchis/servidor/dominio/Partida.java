@@ -55,10 +55,10 @@ public class Partida {
 
     private final IDado dado;
 
-    // H3: máximo de jugadores en la sala.
+    // Máximo de jugadores en la sala.
     public static final int MAX_JUGADORES = 4;
 
-    // H3: jugador que creó la sala.
+    // Jugador que creó la sala.
     private Jugador anfitrion;
 
     public Partida(Long idPartida) {
@@ -530,9 +530,8 @@ public class Partida {
         this.resultadoDado = resultadoDado;
     }
 
-    // H3: altas de jugadores en la sala, antes de iniciar.
+    // Altas de jugadores en la sala, antes de iniciar.
 
-    // H3
     public void agregarJugador(Jugador jugador) {
         Objects.requireNonNull(jugador);
         if (estadoPartida != EstadoPartida.EN_ESPERA) {
@@ -547,7 +546,6 @@ public class Partida {
         ordenJugadores.add(jugador);
     }
 
-    // H3
     public void removerJugador(Jugador jugador) {
         if (estadoPartida != EstadoPartida.EN_ESPERA) {
             throw new IllegalStateException("La partida ya inició.");
@@ -558,7 +556,7 @@ public class Partida {
         }
     }
 
-    // H3: compara sin distinguir mayúsculas ni espacios en los extremos.
+    // Compara sin distinguir mayúsculas ni espacios en los extremos.
     public boolean existeNombre(String nombre) {
         if (nombre == null) {
             return false;
@@ -568,17 +566,14 @@ public class Partida {
                 .anyMatch(j -> j.getNombre() != null && j.getNombre().trim().equalsIgnoreCase(buscado));
     }
 
-    // H3
     public List<Jugador> getJugadores() {
         return Collections.unmodifiableList(ordenJugadores);
     }
 
-    // H3
     public Jugador getAnfitrion() {
         return anfitrion;
     }
 
-    // H3
     public void setAnfitrion(Jugador anfitrion) {
         this.anfitrion = anfitrion;
     }

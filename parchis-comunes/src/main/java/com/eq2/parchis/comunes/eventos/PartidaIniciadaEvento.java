@@ -5,7 +5,7 @@ import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import java.util.Objects;
 
 /**
- * Avisa a un jugador de la sala que la partida comenzó (H3).
+ * Avisa a un jugador de la sala que la partida comenzó.
  */
 public class PartidaIniciadaEvento extends EventoDeServidor {
 

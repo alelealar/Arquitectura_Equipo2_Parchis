@@ -5,7 +5,7 @@ import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import java.util.Objects;
 
 /**
- * Avisa a un jugador de la sala que entró uno nuevo (H3).
+ * Avisa a un jugador de la sala que entró uno nuevo.
  */
 public class JugadorUnidoEvento extends EventoDeServidor {
 

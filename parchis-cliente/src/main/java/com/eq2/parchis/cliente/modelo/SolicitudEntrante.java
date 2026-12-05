@@ -1,7 +1,7 @@
 package com.eq2.parchis.cliente.modelo;
 
 /**
- * Solicitud de ingreso que ve el anfitrión en su sala (H3).
+ * Solicitud de ingreso que ve el anfitrión en su sala.
  */
 public class SolicitudEntrante {
 

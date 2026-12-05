@@ -28,7 +28,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
     private final IControlPartida controlador;
     private final IBusEventos busEventos;
 
-    // H3: null cuando el cliente corre sin sala (prueba H5).
+    // Es null en el arranque de prueba sin sala (ClientePruebaDado).
     private IControlConexion controlConexion;
 
     public ManejadorEventosCliente(IControlPartida controlador, IBusEventos busEventos) {
@@ -37,7 +37,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
         suscribirEventos();
     }
 
-    // H3: constructor del modo sala; además atiende los eventos de la sala.
+    // Constructor del modo sala; además atiende los eventos de la sala.
     public ManejadorEventosCliente(IControlPartida controlador, IControlConexion controlConexion,
                                    IBusEventos busEventos) {
         this(controlador, busEventos);
@@ -45,7 +45,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
         suscribirEventosSala();
     }
 
-    // H3: eventos de la sala que atiende ControlConexion.
+    // Eventos de la sala que atiende ControlConexion.
     private void suscribirEventosSala() {
         busEventos.suscribir(IngresoConfirmadoEvento.class, this);
         busEventos.suscribir(SolicitudAnfitrionEvento.class, this);
@@ -75,7 +75,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case TurnoCambiadoEvento turnoCambiado -> procesarTurnoCambiado(turnoCambiado);
             case PenalizacionEvento penalizacion -> procesarPenalizacion(penalizacion);
             case LanzamientoRechazadoEvento rechazo -> procesarLanzamientoRechazado(rechazo);
-            // H3: eventos de la sala.
+            // Eventos de la sala.
             case IngresoConfirmadoEvento ingreso -> controlConexion.ingresoConfirmado(ingreso.getDto());
             case SolicitudAnfitrionEvento solicitud -> controlConexion.solicitudRecibida(solicitud.getDto());
             case JugadorUnidoEvento unido -> controlConexion.jugadorUnido(unido.getDto());

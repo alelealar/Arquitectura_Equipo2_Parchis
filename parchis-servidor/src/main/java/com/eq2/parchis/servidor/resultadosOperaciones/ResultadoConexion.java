@@ -7,7 +7,7 @@ import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import java.util.List;
 
 /**
- * Agrupa lo que el manejador necesita para notificar una operación de la sala (H3).
+ * Agrupa lo que el manejador necesita para notificar una operación de la sala.
  */
 public class ResultadoConexion {
 

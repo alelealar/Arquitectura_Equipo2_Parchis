@@ -3,7 +3,7 @@ package com.eq2.parchis.comunes.eventos;
 import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
 
 /**
- * Respuesta del anfitrión a una solicitud de ingreso (H3).
+ * Respuesta del anfitrión a una solicitud de ingreso.
  */
 public class ResponderSolicitudEvento extends EventoDeCliente {
 

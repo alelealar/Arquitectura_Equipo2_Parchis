@@ -1,7 +1,7 @@
 package com.eq2.parchis.cliente.modelo;
 
 /**
- * Estado del cliente respecto a la sala (H3).
+ * Estado del cliente respecto a la sala.
  */
 public enum EstadoConexion {
     DESCONECTADO,
@@ -9,6 +9,6 @@ public enum EstadoConexion {
     EN_SALA,
     ERROR_CONEXION,
     SOLICITUD_RECHAZADA,
-    // H3: la partida de la sala ya comenzó.
+    // La partida de la sala ya comenzó.
     EN_PARTIDA
 }

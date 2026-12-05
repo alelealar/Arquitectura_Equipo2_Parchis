@@ -3,7 +3,7 @@ package com.eq2.parchis.comunes.eventos;
 import java.util.Objects;
 
 /**
- * Informa al anfitrión por qué no se pudo iniciar la partida (H3).
+ * Informa al anfitrión por qué no se pudo iniciar la partida.
  */
 public class InicioRechazadoEvento extends EventoDeServidor {
 

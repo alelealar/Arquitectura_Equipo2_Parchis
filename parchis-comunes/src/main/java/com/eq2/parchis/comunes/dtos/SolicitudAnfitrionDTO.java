@@ -3,7 +3,7 @@ package com.eq2.parchis.comunes.dtos;
 import java.io.Serializable;
 
 /**
- * Solicitud de ingreso que el anfitrión debe aceptar o rechazar (H3).
+ * Solicitud de ingreso que el anfitrión debe aceptar o rechazar.
  */
 public class SolicitudAnfitrionDTO implements Serializable {
 

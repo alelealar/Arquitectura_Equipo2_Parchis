@@ -12,9 +12,9 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Vista provisional para realizar las pruebas de H5.
+ * Pantalla de juego provisional: muestra el turno, el dado y un registro de eventos.
  */
-public class VistaPruebaH5 extends JFrame implements IObservador {
+public class VistaPartida extends JFrame implements IObservador {
 
     private final IControlPartida controlador;
     private final IModeloCliente modelo;
@@ -25,7 +25,7 @@ public class VistaPruebaH5 extends JFrame implements IObservador {
     private JButton btnLanzarDado;
     private JTextArea txtRegistro;
 
-    public VistaPruebaH5(
+    public VistaPartida(
             IControlPartida controlador,
             IModeloCliente modelo) {
 
@@ -41,7 +41,7 @@ public class VistaPruebaH5 extends JFrame implements IObservador {
 
     private void inicializarComponentes() {
 
-        setTitle("Parchís - Prueba H5");
+        setTitle("Parchís - Partida");
         setSize(500, 400);
         setLocationRelativeTo(null);
         setResizable(false);

@@ -1,4 +1,4 @@
 /**
- * Gestores (sala, turno, fichas, tablero), cada uno con su interfaz. Un subpaquete por gestor.
+ * Gestores de sala, turno y dado, cada uno con su interfaz. El mediador los coordina.
  */
 package com.eq2.parchis.servidor.gestores;

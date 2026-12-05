@@ -16,7 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class ModeloCliente implements IModeloCliente {
 
     private final List<IObservador> observadores = new CopyOnWriteArrayList<>();
-    // H3: sin final; en modo sala se conocen hasta que el servidor admite al jugador.
+    // Se conocen hasta que el servidor admite al jugador en la sala.
     private Long idPartida;
     private Long idJugadorLocal;
     private Long idJugadorActual;
@@ -26,7 +26,7 @@ public class ModeloCliente implements IModeloCliente {
     private PenalizacionDTO ultimaPenalizacion;
     private String ultimoError;
 
-    // H3: estado de la sala
+    // Estado de la sala
     private String nombreJugador;
     private EstadoConexion estadoConexion = EstadoConexion.DESCONECTADO;
     private JugadorDTO jugadorLocal;
@@ -35,7 +35,7 @@ public class ModeloCliente implements IModeloCliente {
     private final List<SolicitudEntrante> solicitudesEntrantes = new ArrayList<>();
     private String mensajeError;
 
-    // H3: mínimo de jugadores para iniciar la partida.
+    // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
 
     public ModeloCliente(Long idPartida, Long idJugadorLocal, Long idJugadorActual) {
@@ -48,7 +48,7 @@ public class ModeloCliente implements IModeloCliente {
         this.ultimoError = null;
     }
 
-    // H3: el cliente aún no conoce la partida ni su id; llegan al ser admitido.
+    // El cliente aún no conoce la partida ni su id; llegan al ser admitido.
     public ModeloCliente() {
         this.idPartida = null;
         this.idJugadorLocal = null;
@@ -153,20 +153,20 @@ public class ModeloCliente implements IModeloCliente {
     @Override
     public String getUltimoError() {return ultimoError;}
 
-    // H3: nombre con el que el jugador pidió entrar.
+    // Nombre con el que el jugador pidió entrar.
     @Override
     public void setNombreJugador(String nombre) {
         this.nombreJugador = nombre;
     }
 
-    // H3: cambia el estado frente a la sala y avisa a la vista.
+    // Cambia el estado frente a la sala y avisa a la vista.
     @Override
     public void setEstadoConexion(EstadoConexion estado) {
         this.estadoConexion = Objects.requireNonNull(estado);
         notificarObservers(TipoActualizacionModelo.ESTADO_CONEXION);
     }
 
-    // H3: el jugador fue admitido; desde aquí conoce su partida y su id.
+    // El jugador fue admitido; desde aquí conoce su partida y su id.
     @Override
     public void actualizarSala(SalaDTO sala) {
         idPartida = sala.getIdPartida();
@@ -180,7 +180,7 @@ public class ModeloCliente implements IModeloCliente {
         notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
     }
 
-    // H3: otro jugador entró a la sala.
+    // Otro jugador entró a la sala.
     @Override
     public void agregarJugador(JugadorDTO jugador) {
         if (jugador != null && !jugadores.contains(jugador)) {
@@ -189,14 +189,14 @@ public class ModeloCliente implements IModeloCliente {
         }
     }
 
-    // H3: solicitud de ingreso que debe responder el anfitrión.
+    // Solicitud de ingreso que debe responder el anfitrión.
     @Override
     public void agregarSolicitud(SolicitudEntrante solicitud) {
         solicitudesEntrantes.add(Objects.requireNonNull(solicitud));
         notificarObservers(TipoActualizacionModelo.SOLICITUDES_ACTUALIZADAS);
     }
 
-    // H3: la solicitud ya fue respondida.
+    // La solicitud ya fue respondida.
     @Override
     public void quitarSolicitud(long idSolicitud) {
         if (solicitudesEntrantes.removeIf(s -> s.getIdSolicitud() == idSolicitud)) {
@@ -204,7 +204,7 @@ public class ModeloCliente implements IModeloCliente {
         }
     }
 
-    // H3: consultas de la sala.
+    // Consultas de la sala.
     @Override
     public String getNombreJugador() {return nombreJugador;}
 
@@ -226,19 +226,19 @@ public class ModeloCliente implements IModeloCliente {
     @Override
     public String getMensajeError() {return mensajeError;}
 
-    // H3: el jugador local creó la sala.
+    // El jugador local creó la sala.
     @Override
     public boolean esAnfitrion() {
         return jugadorLocal != null && jugadorLocal.equals(anfitrion);
     }
 
-    // H3: solo el anfitrión inicia, y con al menos dos jugadores en la sala.
+    // Solo el anfitrión inicia, y con al menos dos jugadores en la sala.
     @Override
     public boolean puedeIniciarPartida() {
         return esAnfitrion() && estadoConexion == EstadoConexion.EN_SALA && jugadores.size() >= MIN_JUGADORES;
     }
 
-    // H3: la partida comenzó; se toma el orden de turnos y quién lanza primero.
+    // La partida comenzó; se toma el orden de turnos y quién lanza primero.
     @Override
     public void iniciarPartida(PartidaIniciadaDTO dto) {
         if (!Objects.equals(idPartida, dto.getIdPartida())) {
@@ -253,7 +253,7 @@ public class ModeloCliente implements IModeloCliente {
         notificarObservers(TipoActualizacionModelo.PARTIDA_INICIADA);
     }
 
-    // H3: el servidor no permitió iniciar la partida.
+    // El servidor no permitió iniciar la partida.
     @Override
     public void registrarInicioRechazado(String motivo) {
         mensajeError = motivo;

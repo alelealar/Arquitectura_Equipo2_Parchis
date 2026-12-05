@@ -33,18 +33,18 @@ import java.util.Objects;
 
 /**
  * Recibe las solicitudes de los clientes,
- * invoca las operaciones de la fachada
+ * invoca las operaciones del mediador
  * y publica los resultados en el bus.
  */
 public class ManejadorEventosServidor implements ISubscriptor {
 
     private final IBusEventos bus;
-    private final IMediadorServidor fachada;
+    private final IMediadorServidor mediador;
     private final RegistroConexiones registroConexiones;
 
-    public ManejadorEventosServidor(IBusEventos bus, IMediadorServidor fachada, RegistroConexiones registroConexiones) {
+    public ManejadorEventosServidor(IBusEventos bus, IMediadorServidor mediador, RegistroConexiones registroConexiones) {
         this.bus = Objects.requireNonNull(bus);
-        this.fachada = Objects.requireNonNull(fachada);
+        this.mediador = Objects.requireNonNull(mediador);
         this.registroConexiones = Objects.requireNonNull(registroConexiones);
         suscribirEventos();
     }
@@ -55,7 +55,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
     private void suscribirEventos() {
         bus.suscribir(SolicitarLanzarDadoEvento.class, this);
         bus.suscribir(ConexionCerradaEvento.class, this);
-        // H3: eventos de la sala.
+        // Eventos de la sala.
         bus.suscribir(ConectarEvento.class, this);
         bus.suscribir(ResponderSolicitudEvento.class, this);
         bus.suscribir(IniciarPartidaEvento.class, this);
@@ -69,7 +69,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         switch (evento) {
             case SolicitarLanzarDadoEvento solicitud -> procesarLanzarDado(solicitud);
             case ConexionCerradaEvento conexionCerrada -> procesarConexionCerrada(conexionCerrada);
-            // H3: eventos de la sala.
+            // Eventos de la sala.
             case ConectarEvento conectar -> procesarConectar(conectar);
             case ResponderSolicitudEvento respuesta -> procesarResponder(respuesta);
             case IniciarPartidaEvento iniciar -> procesarIniciar(iniciar);
@@ -105,8 +105,8 @@ public class ManejadorEventosServidor implements ISubscriptor {
 
         ResultadoLanzamiento resultado;
         try {
-            // Ejecutar la operación mediante la fachada.
-            resultado = fachada.lanzarDado(solicitud, idJugador);
+            // Ejecutar la operación en el mediador.
+            resultado = mediador.lanzarDado(solicitud, idJugador);
         } catch (IllegalArgumentException | IllegalStateException e) {
             publicarRechazo(
                     idConexion,
@@ -156,7 +156,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         registroConexiones.eliminarConexion(evento.getIdConexionOrigen());
     }
 
-    // H3: un jugador pide entrar a la sala.
+    // Un jugador pide entrar a la sala.
     private void procesarConectar(ConectarEvento evento) {
         Long idConexion = evento.getIdConexionOrigen();
         if (idConexion == null || evento.getDto() == null) {
@@ -164,16 +164,16 @@ public class ManejadorEventosServidor implements ISubscriptor {
         }
         ResultadoConexion resultado;
         try {
-            resultado = fachada.conectarJugador(idConexion, evento.getDto().getNombre());
+            resultado = mediador.conectarJugador(idConexion, evento.getDto().getNombre());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            // H3b: se notificará al solicitante con SolicitudRechazadaEvento.
+            // TODO: avisar al solicitante con SolicitudRechazadaEvento.
             System.err.println("Sala: conexión " + idConexion + " no admitida: " + e.getMessage());
             return;
         }
         publicarResultadoConexion(resultado);
     }
 
-    // H3: el anfitrión acepta o rechaza una solicitud.
+    // El anfitrión acepta o rechaza una solicitud.
     private void procesarResponder(ResponderSolicitudEvento evento) {
         Long idConexion = evento.getIdConexionOrigen();
         if (idConexion == null || evento.getDto() == null || evento.getDto().getIdSolicitud() == null) {
@@ -181,7 +181,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         }
         ResultadoConexion resultado;
         try {
-            resultado = fachada.responderSolicitud(idConexion, evento.getDto().getIdSolicitud(),
+            resultado = mediador.responderSolicitud(idConexion, evento.getDto().getIdSolicitud(),
                     evento.getDto().isAceptada());
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.err.println("Sala: respuesta de la conexión " + idConexion + " ignorada: " + e.getMessage());
@@ -190,7 +190,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         publicarResultadoConexion(resultado);
     }
 
-    // H3: el anfitrión inicia la partida; cada jugador recibe los datos de arranque.
+    // El anfitrión inicia la partida; cada jugador recibe los datos de arranque.
     private void procesarIniciar(IniciarPartidaEvento evento) {
         Long idConexion = evento.getIdConexionOrigen();
         if (idConexion == null) {
@@ -198,7 +198,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         }
         ResultadoInicio resultado;
         try {
-            resultado = fachada.iniciarPartida(idConexion);
+            resultado = mediador.iniciarPartida(idConexion);
         } catch (IllegalArgumentException | IllegalStateException e) {
             bus.publicar(new InicioRechazadoEvento(e.getMessage(), idConexion));
             return;
@@ -208,19 +208,19 @@ public class ManejadorEventosServidor implements ISubscriptor {
         }
     }
 
-    // H3: traduce el resultado de la sala en los eventos para cada conexión.
+    // Traduce el resultado de la sala en los eventos para cada conexión.
     private void publicarResultadoConexion(ResultadoConexion resultado) {
         switch (resultado.getTipo()) {
             case ADMITIDO -> publicarIngreso(resultado);
             case PENDIENTE -> bus.publicar(new SolicitudAnfitrionEvento(
                     resultado.getSolicitud(), resultado.getIdConexionAnfitrion()));
             case RECHAZADO -> {
-                // H3b: SolicitudRechazadaEvento al solicitante.
+                // TODO: avisar al solicitante con SolicitudRechazadaEvento.
             }
         }
     }
 
-    // H3: registra al jugador y avisa al nuevo y a los que ya estaban.
+    // Registra al jugador y avisa al nuevo y a los que ya estaban.
     private void publicarIngreso(ResultadoConexion resultado) {
         Long idConexion = resultado.getIdConexionSolicitante();
         registroConexiones.registrarJugador(idConexion, resultado.getJugador().getIdJugador());

@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Datos con los que arranca la partida: jugadores en orden de turno
- * y quién tiene el primer turno (H3).
+ * y quién tiene el primer turno.
  */
 public class PartidaIniciadaDTO implements Serializable {
 

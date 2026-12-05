@@ -3,7 +3,7 @@ package com.eq2.parchis.comunes.eventos;
 import com.eq2.parchis.comunes.dtos.SolicitudConexionDTO;
 
 /**
- * Solicitud de un jugador para entrar a la sala (H3).
+ * Solicitud de un jugador para entrar a la sala.
  * Host y puerto solo los usa el ProxyCliente para abrir el socket; no viajan al servidor.
  */
 public class ConectarEvento extends EventoDeCliente {

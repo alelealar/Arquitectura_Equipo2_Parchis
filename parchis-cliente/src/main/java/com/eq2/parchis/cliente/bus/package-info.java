@@ -1,4 +1,4 @@
 /**
- * BusEventosCliente: implementación de IBusEventos; entrega a la vista en el hilo de Swing (SwingUtilities.invokeLater).
+ * BusEventosCliente: bus de eventos del cliente. Entrega cada evento en el hilo que lo publica; los controladores pasan al hilo de Swing.
  */
 package com.eq2.parchis.cliente.bus;

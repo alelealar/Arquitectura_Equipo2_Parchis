@@ -6,12 +6,12 @@ public enum TipoActualizacionModelo {
     PENALIZACION,
     LANZAMIENTO_RECHAZADO,
 
-    // H3: sala
+    // Sala
     ESTADO_CONEXION,
     SALA_ACTUALIZADA,
     SOLICITUDES_ACTUALIZADAS,
 
-    // H3: inicio de la partida
+    // Inicio de la partida
     PARTIDA_INICIADA,
     INICIO_RECHAZADO
 }

@@ -5,7 +5,7 @@ import com.eq2.parchis.comunes.dtos.SalaDTO;
 import java.util.Objects;
 
 /**
- * Confirma al jugador admitido su ingreso y le envía la sala (H3).
+ * Confirma al jugador admitido su ingreso y le envía la sala.
  */
 public class IngresoConfirmadoEvento extends EventoDeServidor {
 

@@ -9,7 +9,7 @@ import java.util.Objects;
 
 /**
  * Cambia de pantalla según el modelo: al iniciar la partida cierra la sala
- * y abre la vista de juego (H3).
+ * y abre la vista de juego.
  */
 public class NavegadorVistas implements IObservador {
 
@@ -30,8 +30,8 @@ public class NavegadorVistas implements IObservador {
             return;
         }
         modelo.eliminarObserver(this);
-        // VistaPruebaH5 funciona como pantalla de juego provisional hasta tener el tablero.
-        new VistaPruebaH5(controlPartida, modelo).setVisible(true);
+        // Pantalla de juego provisional, todavía sin tablero.
+        new VistaPartida(controlPartida, modelo).setVisible(true);
         vistaSala.cerrar();
     }
 }

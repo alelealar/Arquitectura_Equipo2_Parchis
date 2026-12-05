@@ -12,7 +12,7 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Vista del CU Conectar partida (H3): datos de conexión, jugadores en la sala
+ * Vista del CU Conectar partida: datos de conexión, jugadores en la sala
  * y, para el anfitrión, las solicitudes de ingreso.
  */
 public class VistaSala extends JFrame implements IObservador {

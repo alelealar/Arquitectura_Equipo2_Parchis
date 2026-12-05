@@ -1,7 +1,7 @@
 package com.eq2.parchis.servidor.gestores;
 
 /**
- * Solicitud de ingreso que espera la respuesta del anfitrión (H3).
+ * Solicitud de ingreso que espera la respuesta del anfitrión.
  */
 public class SolicitudPendiente {
 

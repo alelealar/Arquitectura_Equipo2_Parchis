@@ -13,12 +13,12 @@ public interface IMediadorServidor {
 
     ResultadoLanzamiento lanzarDado(SolicitudLanzarDadoDTO solicitud, Long idJugador);
 
-    // H3: un jugador pide entrar a la sala.
+    // Un jugador pide entrar a la sala.
     ResultadoConexion conectarJugador(long idConexion, String nombre);
 
-    // H3: el anfitrión acepta o rechaza una solicitud de ingreso.
+    // El anfitrión acepta o rechaza una solicitud de ingreso.
     ResultadoConexion responderSolicitud(long idConexionAnfitrion, long idSolicitud, boolean aceptada);
 
-    // H3: el anfitrión inicia la partida con los jugadores de la sala.
+    // El anfitrión inicia la partida con los jugadores de la sala.
     ResultadoInicio iniciarPartida(long idConexionAnfitrion);
 }

@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Resultado de iniciar la partida: los datos de arranque y
- * las conexiones de los jugadores que deben recibirlos (H3).
+ * las conexiones de los jugadores que deben recibirlos.
  */
 public class ResultadoInicio {
 

@@ -3,7 +3,7 @@ package com.eq2.parchis.comunes.dtos;
 import java.io.Serializable;
 
 /**
- * Datos con los que un jugador pide entrar a la sala (H3).
+ * Datos con los que un jugador pide entrar a la sala.
  */
 public class SolicitudConexionDTO implements Serializable {
 

@@ -38,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** H3: conectar, iniciar y lanzar el dado de punta a punta con el servidor real y dos clientes TCP. */
+/** Conectar, iniciar y lanzar el dado de punta a punta con el servidor real y dos clientes TCP. */
 class ConectarPartidaRedTest {
 
     private ProxyServidor proxy;

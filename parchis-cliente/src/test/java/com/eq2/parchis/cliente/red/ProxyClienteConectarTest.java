@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** H3a: el ProxyCliente abre el socket al recibir ConectarEvento. */
+/** El ProxyCliente abre el socket al recibir ConectarEvento. */
 class ProxyClienteConectarTest {
 
     @Test
