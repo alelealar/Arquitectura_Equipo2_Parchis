@@ -17,5 +17,8 @@ public enum TipoActualizacionModelo {
 
     // Inicio de la partida
     PARTIDA_INICIADA,
-    INICIO_RECHAZADO
+    INICIO_RECHAZADO,
+
+    // Fin de la partida
+    PARTIDA_FINALIZADA
 }

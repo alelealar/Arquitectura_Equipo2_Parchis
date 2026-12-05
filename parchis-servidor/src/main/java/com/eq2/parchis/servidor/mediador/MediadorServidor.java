@@ -201,7 +201,36 @@ public class MediadorServidor implements IMediadorServidor {
             if (!Objects.equals(idJugador, idJugadorActual)) {
                 turnoCambiado = new TurnoCambiadoDTO(partida.getIdPartida(), idJugador, idJugadorActual);
             }
-            return new ResultadoMovimiento(fichaMovida, turnoCambiado);
+
+            // 6. Detectar si la partida finalizó tras el movimiento.
+            PartidaFinalizadaDTO partidaFinalizada = null;
+            if (partida.getEstadoPartida() == com.eq2.parchis.comunes.enums.EstadoPartida.FINALIZADA) {
+                partida.calcularYGuardarEnMarcador();
+                List<EntradaRankingDTO> ranking = partida.getMarcador().entrySet().stream()
+                        .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
+                        .map(entry -> {
+                            com.eq2.parchis.servidor.dominio.Jugador j = entry.getKey();
+                            String colorStr = j.getColor() != null ? j.getColor().name() : "";
+                            return new EntradaRankingDTO(j.getIdJugador(), j.getNombre(), colorStr, entry.getValue(), 0);
+                        })
+                        .toList();
+
+                List<EntradaRankingDTO> rankingNumerado = new java.util.ArrayList<>();
+                for (int i = 0; i < ranking.size(); i++) {
+                    EntradaRankingDTO item = ranking.get(i);
+                    rankingNumerado.add(new EntradaRankingDTO(
+                            item.getIdJugador(), item.getNombre(), item.getColor(), item.getPuntaje(), i + 1));
+                }
+
+                EntradaRankingDTO ganador = rankingNumerado.isEmpty() ? null : rankingNumerado.get(0);
+                Long idGanador = ganador != null ? ganador.getIdJugador() : idJugador;
+                String nombreGanador = ganador != null ? ganador.getNombre() : "";
+
+                partidaFinalizada = new PartidaFinalizadaDTO(
+                        partida.getIdPartida(), idGanador, nombreGanador, rankingNumerado);
+            }
+
+            return new ResultadoMovimiento(fichaMovida, turnoCambiado, partidaFinalizada);
         }
     }
 

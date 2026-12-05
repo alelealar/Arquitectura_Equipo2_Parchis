@@ -5,7 +5,9 @@ import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
 
 
+import com.eq2.parchis.comunes.dtos.EntradaRankingDTO;
 import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
+import com.eq2.parchis.comunes.dtos.PartidaFinalizadaDTO;
 import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
 import com.eq2.parchis.comunes.dtos.FichaDTO;
 
@@ -25,6 +27,7 @@ public class VistaPartida extends JFrame implements IObservador {
     private JLabel lblResultadoDado;
     private JButton btnLanzarDado;
     private JTextArea txtRegistro;
+    private JTextArea txtMarcador;
 
     public VistaPartida(
             IControlPartida controlador,
@@ -76,6 +79,10 @@ public class VistaPartida extends JFrame implements IObservador {
 
         panelPrincipal.add(panelInformacion, BorderLayout.NORTH);
         panelPrincipal.add(scroll, BorderLayout.CENTER);
+        txtMarcador = new JTextArea();
+        txtMarcador.setEditable(false);
+        txtMarcador.setBorder(BorderFactory.createTitledBorder("Marcador"));
+        panelPrincipal.add(txtMarcador, BorderLayout.EAST);
         setContentPane(panelPrincipal);
     }
 
@@ -130,6 +137,20 @@ public class VistaPartida extends JFrame implements IObservador {
             case MOVIMIENTO_RECHAZADO -> {
                 registrar("Movimiento rechazado: " + modelo.getUltimoError());
             }
+
+            case PARTIDA_FINALIZADA -> { // <-- aquí
+                PartidaFinalizadaDTO fin = modelo.getResultadoFinalPartida();
+                if (fin != null) {
+                    registrar("Partida finalizada. Ganador: " + fin.getNombreGanador() + " (ID " + fin.getIdGanador() + ")");
+                    StringBuilder sb = new StringBuilder("Ganador: ").append(fin.getNombreGanador()).append("\n\n");
+                    for (EntradaRankingDTO fila : fin.getRanking()) {
+                        sb.append(fila.getPosicion())
+                                .append(". ").append(fila.getNombre())
+                                .append(" - ").append(fila.getPuntaje()).append(" pts\n");
+                    }
+                    txtMarcador.setText(sb.toString());
+                }
+            }
         }
         actualizarVista();
     }
@@ -138,6 +159,10 @@ public class VistaPartida extends JFrame implements IObservador {
         lblJugadorLocal.setText("Jugador local: " + modelo.getIdJugadorLocal());
         lblJugadorActual.setText("Jugador en turno: " + modelo.getIdJugadorActual());
         lblResultadoDado.setText("Resultado del dado: " + modelo.getResultadoDado());
+
+        boolean bloqueado = modelo.isPartidaFinalizada();
+        btnLanzarDado.setEnabled(!bloqueado && modelo.puedeLanzarDado());
+
     }
 
     private void registrar(String mensaje) {

@@ -6,20 +6,7 @@ import com.eq2.parchis.cliente.control.IControlConexion;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
 
-import com.eq2.parchis.comunes.eventos.Evento;
-import com.eq2.parchis.comunes.eventos.DadoLanzadoEvento;
-import com.eq2.parchis.comunes.eventos.TurnoCambiadoEvento;
-import com.eq2.parchis.comunes.eventos.PenalizacionEvento;
-import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
-import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
-import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
-import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
-import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
-import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
-import com.eq2.parchis.comunes.eventos.FichaMovidaEvento;
-import com.eq2.parchis.comunes.eventos.MovimientoRechazadoEvento;
-import com.eq2.parchis.comunes.eventos.FichaIncorporadaEvento;
-import com.eq2.parchis.comunes.eventos.IncorporacionRechazadaEvento;
+import com.eq2.parchis.comunes.eventos.*;
 
 import java.util.Objects;
 
@@ -75,6 +62,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
         busEventos.suscribir(TurnoCambiadoEvento.class, this);
         busEventos.suscribir(PenalizacionEvento.class, this);
         busEventos.suscribir(LanzamientoRechazadoEvento.class, this);
+        busEventos.suscribir(PartidaFinalizadaEvento.class, this);
     }
 
     /**
@@ -98,6 +86,7 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case JugadorUnidoEvento unido -> controlConexion.jugadorUnido(unido.getDto());
             case PartidaIniciadaEvento iniciada -> controlConexion.partidaIniciada(iniciada.getDto());
             case InicioRechazadoEvento rechazo -> controlConexion.inicioRechazado(rechazo.getMotivo());
+            case PartidaFinalizadaEvento finalizada -> controlador.procesarPartidaFinalizada(finalizada.getDto());
             default -> {
                 // Evento no atendido por el manejador.
             }

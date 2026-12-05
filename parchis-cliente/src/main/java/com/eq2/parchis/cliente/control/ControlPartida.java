@@ -10,6 +10,8 @@ import com.eq2.parchis.comunes.eventos.SolicitarMoverFichaEvento;
 
 import com.eq2.parchis.comunes.eventos.SolicitarLanzarDadoEvento;
 
+import com.eq2.parchis.comunes.eventos.PartidaFinalizadaEvento;
+
 import javax.swing.SwingUtilities;
 import java.util.Objects;
 
@@ -85,6 +87,11 @@ public class ControlPartida implements IControlPartida {
     @Override
     public void procesarIncorporacionRechazada(IncorporacionRechazadaDTO dto) {
         ejecutarEnEDT(() -> modelo.registrarIncorporacionRechazada(dto));
+    }
+
+    @Override
+    public void procesarPartidaFinalizada(PartidaFinalizadaDTO dto) {
+        ejecutarEnEDT(() -> modelo.finalizarPartida(dto));
     }
 
     /**

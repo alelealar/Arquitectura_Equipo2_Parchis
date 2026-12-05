@@ -64,7 +64,7 @@ public class PanelFichas extends JPanel implements IObservador {
     // Solo el jugador en turno ve botones, y solo de fichas fuera de la base.
     private void mostrarBotones() {
         panelBotones.removeAll();
-        if (!modelo.esMiTurno()) {
+        if (modelo.isPartidaFinalizada() || !modelo.esMiTurno()) {
             return;
         }
         boolean hayBono = (modelo instanceof ModeloCliente mc)
@@ -75,9 +75,15 @@ public class PanelFichas extends JPanel implements IObservador {
             if (ficha.getEstado() == EstadoFicha.EN_BASE) {
                 continue;
             }
-            String etiqueta = hayBono
-                    ? "Bono +" + ((ModeloCliente) modelo).getValorBono() + " en ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")"
-                    : "Mover ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")";
+            String etiqueta;
+            if (hayBono) {
+                etiqueta = "Bono +" + ((ModeloCliente) modelo).getValorBono()
+                        + " en ficha " + ficha.getIdFicha()
+                        + " (" + describir(ficha) + ")";
+            } else {
+                etiqueta = "Mover ficha " + ficha.getIdFicha()
+                        + " (" + describir(ficha) + ")";
+            }
             JButton boton = new JButton(etiqueta);
             boton.addActionListener(e -> controlador.solicitarMoverFicha(ficha.getIdFicha()));
             panelBotones.add(boton);

@@ -3,30 +3,11 @@ package com.eq2.parchis.servidor.eventos;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
 
-import com.eq2.parchis.comunes.eventos.Evento;
-import com.eq2.parchis.comunes.eventos.SolicitarLanzarDadoEvento;
-import com.eq2.parchis.comunes.eventos.DadoLanzadoEvento;
-import com.eq2.parchis.comunes.eventos.PenalizacionEvento;
-import com.eq2.parchis.comunes.eventos.TurnoCambiadoEvento;
-import com.eq2.parchis.comunes.eventos.LanzamientoRechazadoEvento;
-import com.eq2.parchis.comunes.eventos.ConectarEvento;
-import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
-import com.eq2.parchis.comunes.eventos.SolicitudAnfitrionEvento;
-import com.eq2.parchis.comunes.eventos.IngresoConfirmadoEvento;
-import com.eq2.parchis.comunes.eventos.JugadorUnidoEvento;
-import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
-import com.eq2.parchis.comunes.eventos.PartidaIniciadaEvento;
-import com.eq2.parchis.comunes.eventos.InicioRechazadoEvento;
-import com.eq2.parchis.comunes.eventos.SolicitarMoverFichaEvento;
-import com.eq2.parchis.comunes.eventos.FichaMovidaEvento;
-import com.eq2.parchis.comunes.eventos.MovimientoRechazadoEvento;
+import com.eq2.parchis.comunes.eventos.*;
 import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudIncorporarFichaDTO;
 import com.eq2.parchis.comunes.dtos.IncorporacionRechazadaDTO;
-import com.eq2.parchis.comunes.eventos.SolicitarIncorporarFichaEvento;
-import com.eq2.parchis.comunes.eventos.FichaIncorporadaEvento;
-import com.eq2.parchis.comunes.eventos.IncorporacionRechazadaEvento;
 
 import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
 import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
@@ -174,6 +155,10 @@ public class ManejadorEventosServidor implements ISubscriptor {
         if (resultado.huboCambioTurno()) {
             bus.publicar(new TurnoCambiadoEvento(resultado.getTurnoCambiado()));
         }
+        if (resultado.partidaFinalizada()) {
+            bus.publicar(new PartidaFinalizadaEvento(resultado.getPartidaFinalizada()));
+        }
+
     }
 
     private void publicarMovimientoRechazado(Long idConexion, SolicitudMoverFichaDTO solicitud, String motivo) {

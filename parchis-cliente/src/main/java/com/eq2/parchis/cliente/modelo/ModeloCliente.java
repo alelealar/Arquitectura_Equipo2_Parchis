@@ -47,6 +47,12 @@ public class ModeloCliente implements IModeloCliente {
     private boolean bonoPendiente;
     private Integer valorBono;
     private boolean bonoPerdido;
+    private boolean bonoCapturaPendiente;
+    private Integer valorBonoCaptura;
+    private boolean bonoCapturaPerdido;
+
+    private boolean partidaFinalizada;
+    private PartidaFinalizadaDTO resultadoFinalPartida;
 
     // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
@@ -138,34 +144,52 @@ public class ModeloCliente implements IModeloCliente {
         );
     }
 
+    public void finalizarPartida(PartidaFinalizadaDTO dto) {
+        if (dto == null || (idPartida != null && !Objects.equals(idPartida, dto.getIdPartida()))) {
+            return;
+        }
+        this.partidaFinalizada = true;
+        this.resultadoFinalPartida = dto;
+        this.fichasMovibles = List.of();
+        notificarObservers(TipoActualizacionModelo.PARTIDA_FINALIZADA);
+    }
+
+    public boolean isPartidaFinalizada() {
+        return partidaFinalizada;
+    }
+
+    public PartidaFinalizadaDTO getResultadoFinalPartida() {
+        return resultadoFinalPartida;
+    }
+
     @Override
     public boolean puedeLanzarDado() {
         return esMiTurno() && fichasMovibles.isEmpty() && ultimaPenalizacion == null;
     }
 
     @Override
-    public Long getIdPartida() {return idPartida;}
+    public Long getIdPartida() { return idPartida; }
 
     @Override
-    public Long getIdJugadorLocal() {return idJugadorLocal;}
+    public Long getIdJugadorLocal() { return idJugadorLocal; }
 
     @Override
-    public Long getIdJugadorActual() {return idJugadorActual;}
+    public Long getIdJugadorActual() { return idJugadorActual; }
 
     @Override
-    public Long getIdJugadorUltimoLanzamiento() {return idJugadorUltimoLanzamiento;}
+    public Long getIdJugadorUltimoLanzamiento() { return idJugadorUltimoLanzamiento; }
 
     @Override
-    public int getResultadoDado() {return resultadoDado;}
+    public int getResultadoDado() { return resultadoDado; }
 
     @Override
-    public List<FichaDTO> getFichasMovibles() {return fichasMovibles;}
+    public List<FichaDTO> getFichasMovibles() { return fichasMovibles; }
 
     @Override
-    public PenalizacionDTO getUltimaPenalizacion() {return ultimaPenalizacion;}
+    public PenalizacionDTO getUltimaPenalizacion() { return ultimaPenalizacion; }
 
     @Override
-    public String getUltimoError() {return ultimoError;}
+    public String getUltimoError() { return ultimoError; }
 
     public boolean isUltimaCaptura() {
         return ultimaCaptura;
@@ -185,6 +209,20 @@ public class ModeloCliente implements IModeloCliente {
 
     public boolean isBonoPerdido() {
         return bonoPerdido;
+    }
+
+    @Override
+    public boolean isBonoCapturaPendiente() {
+        return bonoCapturaPendiente;
+    }
+
+    @Override
+    public Integer getValorBonoCaptura() {
+        return valorBonoCaptura;
+    }
+
+    public boolean isBonoCapturaPerdido() {
+        return bonoCapturaPerdido;
     }
 
     // Nombre con el que el jugador pidió entrar.
@@ -240,25 +278,25 @@ public class ModeloCliente implements IModeloCliente {
 
     // Consultas de la sala.
     @Override
-    public String getNombreJugador() {return nombreJugador;}
+    public String getNombreJugador() { return nombreJugador; }
 
     @Override
-    public EstadoConexion getEstadoConexion() {return estadoConexion;}
+    public EstadoConexion getEstadoConexion() { return estadoConexion; }
 
     @Override
-    public JugadorDTO getJugadorLocal() {return jugadorLocal;}
+    public JugadorDTO getJugadorLocal() { return jugadorLocal; }
 
     @Override
-    public JugadorDTO getAnfitrion() {return anfitrion;}
+    public JugadorDTO getAnfitrion() { return anfitrion; }
 
     @Override
-    public List<JugadorDTO> getJugadores() {return List.copyOf(jugadores);}
+    public List<JugadorDTO> getJugadores() { return List.copyOf(jugadores); }
 
     @Override
-    public List<SolicitudEntrante> getSolicitudesEntrantes() {return List.copyOf(solicitudesEntrantes);}
+    public List<SolicitudEntrante> getSolicitudesEntrantes() { return List.copyOf(solicitudesEntrantes); }
 
     @Override
-    public String getMensajeError() {return mensajeError;}
+    public String getMensajeError() { return mensajeError; }
 
     // El jugador local creó la sala.
     @Override
