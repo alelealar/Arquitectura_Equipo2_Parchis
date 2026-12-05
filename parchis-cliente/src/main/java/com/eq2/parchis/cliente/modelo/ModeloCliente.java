@@ -42,6 +42,12 @@ public class ModeloCliente implements IModeloCliente {
     private FichaMovidaDTO ultimoMovimiento;
     private FichaIncorporadaDTO ultimaIncorporacion;
 
+    private boolean ultimaCaptura;
+    private Long idUltimaFichaCapturada;
+    private boolean bonoCapturaPendiente;
+    private Integer valorBonoCaptura;
+    private boolean bonoCapturaPerdido;
+
     // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
 
@@ -161,6 +167,26 @@ public class ModeloCliente implements IModeloCliente {
     @Override
     public String getUltimoError() {return ultimoError;}
 
+    public boolean isUltimaCaptura() {
+        return ultimaCaptura;
+    }
+
+    public Long getIdUltimaFichaCapturada() {
+        return idUltimaFichaCapturada;
+    }
+
+    public boolean isBonoCapturaPendiente() {
+        return bonoCapturaPendiente;
+    }
+
+    public Integer getValorBonoCaptura() {
+        return valorBonoCaptura;
+    }
+
+    public boolean isBonoCapturaPerdido() {
+        return bonoCapturaPerdido;
+    }
+
     // Nombre con el que el jugador pidió entrar.
     @Override
     public void setNombreJugador(String nombre) {
@@ -279,6 +305,11 @@ public class ModeloCliente implements IModeloCliente {
         dto.getFichasCambiadas().forEach(this::registrarFicha);
         fichasMovibles = List.copyOf(dto.getFichasMovibles());
         ultimoMovimiento = dto;
+        ultimaCaptura = dto.isHuboCaptura();
+        idUltimaFichaCapturada = dto.getIdFichaCapturada();
+        bonoCapturaPendiente = dto.isBonoPendiente();
+        valorBonoCaptura = dto.getValorBono();
+        bonoCapturaPerdido = dto.isBonoPerdido();
         ultimoError = null;
         notificarObservers(TipoActualizacionModelo.FICHA_MOVIDA);
     }

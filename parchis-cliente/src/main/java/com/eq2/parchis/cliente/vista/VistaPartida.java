@@ -5,6 +5,7 @@ import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
 
 
+import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
 import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
 import com.eq2.parchis.comunes.dtos.FichaDTO;
 
@@ -108,6 +109,26 @@ public class VistaPartida extends JFrame implements IObservador {
 
             case LANZAMIENTO_RECHAZADO -> {
                 registrar("Solicitud rechazada: " + modelo.getUltimoError());
+            }
+
+            case FICHA_MOVIDA -> {
+                FichaMovidaDTO mov = modelo.getUltimoMovimiento();
+                if (mov != null) {
+                    registrar("Jugador " + mov.getIdJugador() + " movió ficha "
+                            + mov.getIdFicha() + " (" + mov.getValorUsado() + " casillas).");
+                    if (mov.isHuboCaptura()) {
+                        registrar("  Captura: ficha rival " + mov.getIdFichaCapturada() + " regresa a su base.");
+                    }
+                    if (mov.isBonoPendiente() && mov.getValorBono() != null) {
+                        registrar("  Bono de " + mov.getValorBono() + " disponible: selecciona ficha.");
+                    } else if (mov.isBonoPerdido()) {
+                        registrar("  Bono de 20 perdido por no tener movimiento válido.");
+                    }
+                }
+            }
+
+            case MOVIMIENTO_RECHAZADO -> {
+                registrar("Movimiento rechazado: " + modelo.getUltimoError());
             }
         }
         actualizarVista();

@@ -53,6 +53,12 @@ public class Partida {
 
     private List<Ficha> fichasDisponibles;
 
+    /** Indica si hay un bono de 20 por captura pendiente de ser usado. */
+    private boolean bonoCapturaPendiente;
+
+    /** Indica si el último bono de 20 por captura se perdió por falta de movimiento válido. */
+    private boolean bonoCapturaPerdido;
+
     private final IDado dado;
 
     // Máximo de jugadores en la sala.
@@ -193,21 +199,51 @@ public class Partida {
             return;
         }
 
+        this.bonoCapturaPerdido = false;
+        this.bonoCapturaPendiente = false;
+
         if (tablero != null) {
             tablero.regresarFichaBase(fichaRival);
         }
+        final int valorBonoCaptura = 20;
+        if (turnoActual != null) {
+            turnoActual.agregarMovimiento(valorBonoCaptura);
+        }
 
-        Ficha fichaCapturadora = (turnoActual != null) ? turnoActual.getUltimaFichaMovida() : null;
-        if (fichaCapturadora != null && tablero != null && tablero.verificarTrayectoriaLibre(fichaCapturadora, 20)) {
-            if (fichaCapturadora.getEstado() == EstadoFicha.EN_PASILLO) {
-                tablero.aplicarMovimientoConRebote(fichaCapturadora, 20);
-            } else {
-                tablero.procesarAvance(fichaCapturadora, 20);
+        boolean hayFichaConBono = false;
+        if (turnoActual != null && turnoActual.getJugadorActual() != null
+                && turnoActual.getJugadorActual().getFichas() != null && tablero != null) {
+            for (Ficha ficha : turnoActual.getJugadorActual().getFichas()) {
+                if (ficha != null && ficha.getEstado() != EstadoFicha.EN_META
+                        && ficha.getEstado() != EstadoFicha.EN_BASE
+                        && tablero.verificarTrayectoriaLibre(ficha, valorBonoCaptura)) {
+                    hayFichaConBono = true;
+                    break;
+                }
             }
         }
 
-        if (turnoActual != null && !turnoActual.tieneAccionesPendientes()) {
-            gestionarSiguienteTurno();
+        if (hayFichaConBono) {
+            this.bonoCapturaPendiente = true;
+            this.fichasDisponibles = new ArrayList<>();
+            if (turnoActual != null && turnoActual.getJugadorActual() != null
+                    && turnoActual.getJugadorActual().getFichas() != null) {
+                for (Ficha ficha : turnoActual.getJugadorActual().getFichas()) {
+                    if (ficha != null && ficha.getEstado() != EstadoFicha.EN_META
+                            && ficha.getEstado() != EstadoFicha.EN_BASE
+                            && tablero.verificarTrayectoriaLibre(ficha, valorBonoCaptura)) {
+                        this.fichasDisponibles.add(ficha);
+                    }
+                }
+            }
+        } else {
+            if (turnoActual != null) {
+                turnoActual.getMovimientosPendientes().remove(Integer.valueOf(valorBonoCaptura));
+            }
+            this.bonoCapturaPerdido = true;
+            if (turnoActual != null && !turnoActual.tieneAccionesPendientes()) {
+                gestionarSiguienteTurno();
+            }
         }
 
     }
@@ -411,18 +447,48 @@ public class Partida {
         if (jugadorActual == null || jugadorActual.getFichas() == null) {
             return;
         }
-        Ficha fichaAMover = jugadorActual.getFichas().stream().
-                filter(f -> Objects.equals(f.getIdFicha(), (long) idFicha)).findFirst().orElse(null);
+        Ficha fichaAMover = jugadorActual.getFichas().stream()
+                .filter(f -> Objects.equals(f.getIdFicha(), (long) idFicha))
+                .findFirst()
+                .orElse(null);
         if (fichaAMover == null || fichaAMover.getEstado() == EstadoFicha.EN_META) {
             return;
         }
+
+        this.bonoCapturaPerdido = false;
+
+        if (this.bonoCapturaPendiente && turnoActual.getMovimientosPendientes().contains(20)) {
+            if (fichaAMover.getEstado() == EstadoFicha.EN_BASE || !tablero.verificarTrayectoriaLibre(fichaAMover, 20)) {
+                return;
+            }
+            if (fichaAMover.getEstado() == EstadoFicha.EN_PASILLO) {
+                tablero.aplicarMovimientoConRebote(fichaAMover, 20);
+            } else {
+                tablero.procesarAvance(fichaAMover, 20);
+            }
+            turnoActual.setUltimaFichaMovida(fichaAMover);
+            turnoActual.getMovimientosPendientes().remove(Integer.valueOf(20));
+            this.bonoCapturaPendiente = turnoActual.getMovimientosPendientes().contains(20);
+
+            Casilla casillaDestino = fichaAMover.getCasillaActual();
+            ResultadoCasillaDestino estadoCasilla = tablero.evaluarCasillaDestino(casillaDestino, fichaAMover);
+            if (estadoCasilla == ResultadoCasillaDestino.CAPTURA) {
+                Ficha fichaRival = tablero.obtenerFichaRivalEnCasilla(casillaDestino, fichaAMover);
+                aplicarCaptura(fichaRival);
+            } else if (estadoCasilla == ResultadoCasillaDestino.META || fichaAMover.getEstado() == EstadoFicha.EN_META) {
+                registrarLlegadaMeta(fichaAMover);
+            } else if (!turnoActual.tieneAccionesPendientes()) {
+                gestionarSiguienteTurno();
+            }
+            return;
+        }
+
         if (fichaAMover.getEstado() == EstadoFicha.EN_BASE) {
             incorporarFichaATablero(fichaAMover.getIdFicha());
             return;
         }
         int valorDado = turnoActual.getMovimientosPendientes().get(0);
-        if (!tablero.verificarTrayectoriaLibre(
-                fichaAMover, valorDado)) {
+        if (!tablero.verificarTrayectoriaLibre(fichaAMover, valorDado)) {
             return;
         }
         if (fichaAMover.getEstado() == EstadoFicha.EN_PASILLO) {
@@ -538,6 +604,22 @@ public class Partida {
 
     public void setResultadoDado(int resultadoDado) {
         this.resultadoDado = resultadoDado;
+    }
+
+    public boolean isBonoCapturaPerdido() {
+        return bonoCapturaPerdido;
+    }
+
+    public void setBonoCapturaPerdido(boolean bonoCapturaPerdido) {
+        this.bonoCapturaPerdido = bonoCapturaPerdido;
+    }
+
+    public boolean isBonoCapturaPendiente() {
+        return bonoCapturaPendiente;
+    }
+
+    public void setBonoCapturaPendiente(boolean bonoCapturaPendiente) {
+        this.bonoCapturaPendiente = bonoCapturaPendiente;
     }
 
     // Altas de jugadores en la sala, antes de iniciar.

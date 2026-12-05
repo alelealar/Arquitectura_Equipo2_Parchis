@@ -3,6 +3,7 @@ package com.eq2.parchis.cliente.vista;
 import com.eq2.parchis.cliente.control.IControlPartida;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
+import com.eq2.parchis.cliente.modelo.ModeloCliente;
 import com.eq2.parchis.comunes.dtos.FichaDTO;
 import com.eq2.parchis.comunes.dtos.FichaMovidaDTO;
 import com.eq2.parchis.comunes.enums.EstadoFicha;
@@ -66,11 +67,18 @@ public class PanelFichas extends JPanel implements IObservador {
         if (!modelo.esMiTurno()) {
             return;
         }
+        boolean hayBono20 = (modelo instanceof ModeloCliente mc)
+                && mc.isBonoCapturaPendiente()
+                && mc.getValorBonoCaptura() != null;
+
         for (FichaDTO ficha : modelo.getFichasMovibles()) {
             if (ficha.getEstado() == EstadoFicha.EN_BASE) {
                 continue;
             }
-            JButton boton = new JButton("Mover ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")");
+            String etiqueta = hayBono20
+                    ? "Bono +" + ((ModeloCliente) modelo).getValorBonoCaptura() + " en ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")"
+                    : "Mover ficha " + ficha.getIdFicha() + " (" + describir(ficha) + ")";
+            JButton boton = new JButton(etiqueta);
             boton.addActionListener(e -> controlador.solicitarMoverFicha(ficha.getIdFicha()));
             panelBotones.add(boton);
         }
@@ -89,8 +97,17 @@ public class PanelFichas extends JPanel implements IObservador {
             lblUltimoMovimiento.setText(" ");
             return;
         }
-        lblUltimoMovimiento.setText("Jugador " + movimiento.getIdJugador() + " movió la ficha "
-                + movimiento.getIdFicha() + " " + movimiento.getValorUsado() + " casillas.");
+        String base = "Jugador " + movimiento.getIdJugador() + " movió la ficha " + movimiento.getIdFicha() + " " + movimiento.getValorUsado() + " casillas.";
+
+        if (movimiento.isHuboCaptura()) {
+            base += " Capturó ficha " + movimiento.getIdFichaCapturada() + " (a su base).";
+        }
+        if (movimiento.isBonoPendiente() && movimiento.getValorBono() != null) {
+            base += " Bono de " + movimiento.getValorBono() + ": elige ficha.";
+        } else if (movimiento.isBonoPerdido()) {
+            base += " Bono de 20 perdido (sin movimiento válido).";
+        }
+        lblUltimoMovimiento.setText(base);
     }
 
     private void mostrarPosiciones() {

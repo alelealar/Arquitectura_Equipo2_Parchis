@@ -35,14 +35,14 @@ public class GestorFichas implements IGestorFichas {
             // TODO: permitir sacar la ficha de la base con el número de salida.
             throw new IllegalStateException("La ficha sigue en la base.");
         }
-        if (!partida.getTablero().verificarTrayectoriaLibre(ficha, valorPendiente(partida))) {
+        if (!partida.getTablero().verificarTrayectoriaLibre(ficha, valorMovimientoEsperado(partida))) {
             throw new IllegalStateException("Hay una barrera en el camino.");
         }
     }
 
     @Override
     public int moverFicha(Partida partida, Long idFicha) {
-        int valor = valorPendiente(partida);
+        int valor = valorMovimientoEsperado(partida);
         partida.solicitarMovimiento(Math.toIntExact(idFicha));
         return valor;
     }
@@ -95,6 +95,15 @@ public class GestorFichas implements IGestorFichas {
                 fichaCapturada,
                 fichasMovibles
         );
+    }
+
+    private int valorMovimientoEsperado(Partida partida) {
+        if (partida != null && partida.isBonoCapturaPendiente()
+                && partida.getTurnoActual() != null
+                && partida.getTurnoActual().getMovimientosPendientes().contains(20)) {
+            return 20;
+        }
+        return valorPendiente(partida);
     }
 
     // El dominio usa siempre el primer movimiento pendiente del turno.

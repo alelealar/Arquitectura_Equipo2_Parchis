@@ -13,6 +13,7 @@ import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -149,15 +150,30 @@ public class MediadorServidor implements IMediadorServidor {
             throw new IllegalStateException("La partida no existe.");
         }
         synchronized (partida) {
-            // 1. Validar el turno y la ficha elegida.
+            // Validar el turno y la ficha elegida.
             gestorTurno.validarMovimiento(partida, idJugador);
             fichas().validarMovimiento(partida, idJugador, solicitud.getIdFicha());
 
-            // 2. Guardar dónde estaba cada ficha.
+            // Guardar dónde estaba cada ficha.
             Map<Long, FichaDTO> antes = tablero().obtenerFichas(partida);
 
-            // 3. Mover la ficha.
+            // Mover la ficha.
             int valorUsado = fichas().moverFicha(partida, solicitud.getIdFicha());
+            List<FichaDTO> cambios = tablero().compararCambios(antes, partida, solicitud.getIdFicha());
+
+            Long idFichaCapturada = null;
+            for (FichaDTO fichaCambio : cambios) {
+                if (!Objects.equals(fichaCambio.getIdFicha(), solicitud.getIdFicha())
+                        && !Objects.equals(fichaCambio.getIdJugador(), idJugador)
+                        && fichaCambio.getEstado() == com.eq2.parchis.comunes.enums.EstadoFicha.EN_BASE) {
+                    idFichaCapturada = fichaCambio.getIdFicha();
+                    break;
+                }
+            }
+            boolean huboCaptura = idFichaCapturada != null;
+            boolean bonoPendiente = partida.isBonoCapturaPendiente();
+            Integer valorBono = bonoPendiente ? 20 : null;
+            boolean bonoPerdido = partida.isBonoCapturaPerdido();
 
             // 4. Reportar las fichas que cambiaron y las que aún se pueden mover.
             FichaMovidaDTO fichaMovida = new FichaMovidaDTO(
@@ -165,8 +181,13 @@ public class MediadorServidor implements IMediadorServidor {
                     idJugador,
                     solicitud.getIdFicha(),
                     valorUsado,
-                    tablero().compararCambios(antes, partida, solicitud.getIdFicha()),
-                    tablero().obtenerFichasMovibles(partida)
+                    cambios,
+                    tablero().obtenerFichasMovibles(partida),
+                    huboCaptura,
+                    idFichaCapturada,
+                    bonoPendiente,
+                    valorBono,
+                    bonoPerdido
             );
 
             // 5. Detectar cambio de turno.
