@@ -12,7 +12,7 @@ public class ConfiguracionPartida {
     /** Nombre visible de la sala. */
     private String nombreSala;
 
-    /** Cantidad de fichas asignadas a cada jugador (entre 1 y 4). */
+    /** Cantidad de fichas asignadas a cada jugador (entre 1 y 6). */
     private int fichasPorJugador;
 
     /** Cantidad de casillas seguras distribuidas por cada ala del tablero. */
@@ -63,8 +63,8 @@ public class ConfiguracionPartida {
     }
 
     public void setFichasPorJugador(int fichasPorJugador) {
-        if (fichasPorJugador < 1 || fichasPorJugador > 4) {
-            throw new IllegalArgumentException("La cantidad de fichas debe estar entre 1 y 4");
+        if (fichasPorJugador < 1 || fichasPorJugador > 6) {
+            throw new IllegalArgumentException("La cantidad de fichas debe estar entre 1 y 6");
         }
         this.fichasPorJugador = fichasPorJugador;
     }

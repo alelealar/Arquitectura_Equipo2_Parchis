@@ -133,8 +133,8 @@ public class Jugador {
      * @param cantidad cantidad de fichas que tendrá el jugador.
      */
     public void crearFichas(int cantidad) {
-        if (cantidad < 1 || cantidad > 4) {
-            throw new IllegalArgumentException("La cantidad de fichas debe estar entre 1 y 4");
+        if (cantidad < 1 || cantidad > 6) {
+            throw new IllegalArgumentException("La cantidad de fichas debe estar entre 1 y 6");
         }
         if (idJugador == null) {
             throw new IllegalStateException("El jugador debe tener un identificador");

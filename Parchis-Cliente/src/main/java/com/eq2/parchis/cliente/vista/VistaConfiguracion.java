@@ -17,7 +17,7 @@ public class VistaConfiguracion extends PanelFondo {
     private final JTextField txtJugador = new JTextField();
     private final JTextField txtHost = new JTextField("localhost");
     private final JTextField txtPuerto = new JTextField("5050");
-    private final SelectorNumero selectorFichas = new SelectorNumero(4, 1, 4);
+    private final SelectorNumero selectorFichas = new SelectorNumero(4, 1, 6);
     private final SelectorNumero selectorSeguras = new SelectorNumero(4, 1, 8);
     private final SelectorNumero selectorDado = new SelectorNumero(5, 1, 6);
     private final JLabel lblUsuario = Estilo.crearUsuario();
