@@ -7,7 +7,6 @@ import com.eq2.parchis.cliente.eventos.ManejadorEventosCliente;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.ModeloCliente;
 import com.eq2.parchis.cliente.red.ProxyCliente;
-import com.eq2.parchis.cliente.vista.VistaPartida;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.red.ConfiguracionRed;
 

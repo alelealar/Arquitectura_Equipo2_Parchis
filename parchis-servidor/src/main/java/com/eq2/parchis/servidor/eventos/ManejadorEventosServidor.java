@@ -3,14 +3,8 @@ package com.eq2.parchis.servidor.eventos;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
 
+import com.eq2.parchis.comunes.dtos.*;
 import com.eq2.parchis.comunes.eventos.*;
-import com.eq2.parchis.comunes.dtos.MovimientoRechazadoDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudIncorporarFichaDTO;
-import com.eq2.parchis.comunes.dtos.IncorporacionRechazadaDTO;
-
-import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
-import com.eq2.parchis.comunes.dtos.LanzamientoRechazadoDTO;
 
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
 import com.eq2.parchis.servidor.mediador.IMediadorServidor;
@@ -60,6 +54,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         bus.suscribir(ResponderSolicitudEvento.class, this);
         bus.suscribir(IniciarPartidaEvento.class, this);
         bus.suscribir(ConfigurarPartidaEvento.class, this);
+        bus.suscribir(SolicitarConfigurarUsuarioEvento.class, this);
     }
 
     /**
@@ -78,10 +73,48 @@ public class ManejadorEventosServidor implements ISubscriptor {
             // Eventos del movimiento de fichas.
             case SolicitarMoverFichaEvento mover -> procesarMoverFicha(mover);
             case SolicitarIncorporarFichaEvento e -> procesarIncorporarFicha(e);
+            //Eventos configuracion usuario
+            case SolicitarConfigurarUsuarioEvento configurarUsuario -> procesarConfigurarUsuario(configurarUsuario);
             default -> {
                 // Evento no atendido por este manejador.
             }
         }
+    }
+
+    /**
+     * Procesar la solicitud para configurar el usuario
+     */
+    private void procesarConfigurarUsuario(SolicitarConfigurarUsuarioEvento evento) {
+        Long idConexion = evento.getIdConexionOrigen();
+        if (idConexion == null) {
+            return;
+        }
+        Long idJugador = registroConexiones.obtenerIdJugador(idConexion);
+        SolicitudConfigurarUsuarioDTO solicitud = evento.getDto();
+        UsuarioConfiguradoDTO resultado;
+        try {
+            if (idJugador == null) {
+                throw new IllegalStateException("La conexión no tiene un jugador registrado.");
+            }
+            resultado = mediador.configurarUsuario(solicitud, idJugador);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            publicarConfiguracionUsuarioRechazada(
+                    idConexion,
+                    solicitud,
+                    e.getMessage()
+            );
+            return;
+        }
+        bus.publicar(new UsuarioConfiguradoEvento(resultado));
+    }
+
+    /**
+     * Procesar si la solicitud para configurar al usuario es rechazada
+     */
+    private void publicarConfiguracionUsuarioRechazada(Long idConexion, SolicitudConfigurarUsuarioDTO solicitud, String motivo) {
+        Long idPartida = solicitud != null ? solicitud.getIdPartida() : null;
+        ConfiguracionUsuarioRechazadaDTO dto = new ConfiguracionUsuarioRechazadaDTO(idPartida, motivo);
+        bus.publicar(new ConfigurarUsuarioRechazadoEvento(dto, idConexion));
     }
 
     /**

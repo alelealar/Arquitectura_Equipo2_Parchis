@@ -53,6 +53,10 @@ public class ModeloCliente implements IModeloCliente {
     private Integer valorBonoCaptura;
     private boolean bonoCapturaPerdido;
 
+    // Configuración de usuario
+    private UsuarioConfiguradoDTO ultimoUsuarioConfigurado;
+    private String errorConfiguracionUsuario;
+
     private boolean partidaFinalizada;
     private PartidaFinalizadaDTO resultadoFinalPartida;
 
@@ -114,6 +118,7 @@ public class ModeloCliente implements IModeloCliente {
         }
         idJugadorActual = dto.getIdJugadorActual();
         fichasMovibles = List.of();
+        ultimaPenalizacion = null;
         ultimoError = null;
         notificarObservers(TipoActualizacionModelo.TURNO_CAMBIADO);
     }
@@ -140,10 +145,7 @@ public class ModeloCliente implements IModeloCliente {
 
     @Override
     public boolean esMiTurno() {
-        return Objects.equals(
-                idJugadorLocal,
-                idJugadorActual
-        );
+        return idJugadorLocal != null && idJugadorActual != null && Objects.equals(idJugadorLocal, idJugadorActual);
     }
 
     public void finalizarPartida(PartidaFinalizadaDTO dto) {
@@ -166,7 +168,7 @@ public class ModeloCliente implements IModeloCliente {
 
     @Override
     public boolean puedeLanzarDado() {
-        return esMiTurno() && fichasMovibles.isEmpty() && ultimaPenalizacion == null;
+        return !partidaFinalizada && esMiTurno() && fichasMovibles.isEmpty() && ultimaPenalizacion == null;
     }
 
     @Override
@@ -435,6 +437,60 @@ public class ModeloCliente implements IModeloCliente {
         }
         ultimoError = dto.getMotivo();
         notificarObservers(TipoActualizacionModelo.MOVIMIENTO_RECHAZADO);
+    }
+
+    @Override
+    public void actualizarUsuarioConfigurado(UsuarioConfiguradoDTO dto) {
+        if (dto == null || idPartida == null || !Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        JugadorDTO jugadorActualizado = dto.getJugador();
+        if (jugadorActualizado == null) {
+            return;
+        }
+        // Actualizar al jugador dentro de la lista.
+        for (int i = 0; i < jugadores.size(); i++) {
+            JugadorDTO jugador = jugadores.get(i);
+            if (Objects.equals(jugador.getIdJugador(), jugadorActualizado.getIdJugador())) {
+                jugadores.set(i, jugadorActualizado);
+                break;
+            }
+        }
+
+        // Actualizar al jugador local si corresponde.
+        if (jugadorLocal != null && Objects.equals(jugadorLocal.getIdJugador(), jugadorActualizado.getIdJugador())) {
+            jugadorLocal = jugadorActualizado;
+            errorConfiguracionUsuario = null;
+        }
+        // Actualizar al anfitrión si corresponde.
+        if (anfitrion != null && Objects.equals(anfitrion.getIdJugador(), jugadorActualizado.getIdJugador())) {
+            anfitrion = jugadorActualizado;
+        }
+
+        ultimoUsuarioConfigurado = dto;
+        notificarObservers(TipoActualizacionModelo.USUARIO_CONFIGURADO);
+    }
+
+    @Override
+    public void registrarConfiguracionUsuarioRechazada(ConfiguracionUsuarioRechazadaDTO dto) {
+        if (dto == null) {
+            return;
+        }
+        if (dto.getIdPartida() != null && !Objects.equals(idPartida, dto.getIdPartida())) {
+            return;
+        }
+        errorConfiguracionUsuario = dto.getMotivo();
+        notificarObservers(TipoActualizacionModelo.CONFIGURACION_USUARIO_RECHAZADA);
+    }
+
+    @Override
+    public UsuarioConfiguradoDTO getUltimoUsuarioConfigurado() {
+        return ultimoUsuarioConfigurado;
+    }
+
+    @Override
+    public String getErrorConfiguracionUsuario() {
+        return errorConfiguracionUsuario;
     }
 
     private void registrarFicha(FichaDTO ficha) {

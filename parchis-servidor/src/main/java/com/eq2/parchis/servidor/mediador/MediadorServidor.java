@@ -3,6 +3,7 @@ package com.eq2.parchis.servidor.mediador;
 import com.eq2.parchis.comunes.dtos.*;
 
 import com.eq2.parchis.servidor.dominio.Ficha;
+import com.eq2.parchis.servidor.dominio.Jugador;
 import com.eq2.parchis.servidor.dominio.Partida;
 import com.eq2.parchis.servidor.dominio.Turno;
 
@@ -25,6 +26,7 @@ public class MediadorServidor implements IMediadorServidor {
 
     private final IGestorTurno gestorTurno;
     private final IGestorDado gestorDado;
+    private IGestorConfigurarUsuario gestorConfiguracionUsuario;
 
     private final Map<Long, Partida> partidas;
 
@@ -55,13 +57,14 @@ public class MediadorServidor implements IMediadorServidor {
 
     // Constructor completo.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorFichas gestorFichas,
-            IGestorTablero gestorTablero,
+            IGestorTablero gestorTablero, IGestorConfigurarUsuario gestorConfiguracionUsuario,
             IGestorSala gestorSala,
             Map<Long, Partida> partidas) {
 
         this(gestorTurno, gestorDado, partidas);
         this.gestorFichas = Objects.requireNonNull(gestorFichas);
         this.gestorTablero = Objects.requireNonNull(gestorTablero);
+        this.gestorConfiguracionUsuario = Objects.requireNonNull(gestorConfiguracionUsuario);
         this.gestorSala = gestorSala;
     }
 
@@ -81,6 +84,39 @@ public class MediadorServidor implements IMediadorServidor {
     public List<Long> configurarPartida(long idConexionAnfitrion, long idPartida,
                                         ConfiguracionPartidaDTO configuracion) {
         return sala().configurarPartida(idConexionAnfitrion, idPartida, configuracion);
+    }
+
+    @Override
+    public UsuarioConfiguradoDTO configurarUsuario(SolicitudConfigurarUsuarioDTO solicitud, Long idJugador) {
+        if (solicitud == null || solicitud.getIdPartida() == null) {
+            throw new IllegalArgumentException("La solicitud de configuración es inválida.");
+        }
+        if (idJugador == null) {
+            throw new IllegalArgumentException("El jugador no está registrado.");
+        }
+        Partida partida = partidas.get(solicitud.getIdPartida());
+        if (partida == null) {
+            throw new IllegalStateException("La partida no existe.");
+        }
+        if (gestorConfiguracionUsuario == null) {
+            throw new IllegalStateException("El gestor de configuración no está disponible.");
+        }
+        synchronized (sala()) {
+            Jugador jugador = partida.getJugadores()
+                    .stream()
+                    .filter(j -> Objects.equals(
+                            j.getIdJugador(),
+                            idJugador
+                    ))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("El jugador no pertenece a la partida."));
+
+            return gestorConfiguracionUsuario.configurarUsuario(
+                    partida,
+                    jugador,
+                    solicitud
+            );
+        }
     }
 
     // Delega en la sala.

@@ -1,6 +1,7 @@
 package com.eq2.parchis.cliente.vista;
 
 import com.eq2.parchis.cliente.control.IControlConexion;
+import com.eq2.parchis.cliente.control.IControlConfigurarUsuario;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
 import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
@@ -43,10 +44,14 @@ public class VistaSala extends JFrame implements IObservador {
     private final JLabel lblDadoSalida = new JLabel("5");
     private boolean configuracionPendiente;
     private Runnable accionVolverInicio = () -> { };
+    private IControlConfigurarUsuario controlConfiguracionUsuario;
+    private VistaConfiguracionUsuario vistaConfiguracionUsuario;
+    private final JButton btnConfigurarUsuario = new JButton("Configurar usuario");
 
-    public VistaSala(IControlConexion control, IModeloCliente modelo) {
+    public VistaSala(IControlConexion control, IModeloCliente modelo, IControlConfigurarUsuario controlConfiguracionUsuario ) {
         this.control = control;
         this.modelo = modelo;
+        this.controlConfiguracionUsuario = controlConfiguracionUsuario;
         inicializarComponentes();
         modelo.agregarObserver(this);
         cargarConfiguracion(modelo.getConfiguracionPartida());
@@ -88,7 +93,12 @@ public class VistaSala extends JFrame implements IObservador {
         JPanel pie = new JPanel(new BorderLayout(10, 0));
         pie.add(btnInicio, BorderLayout.WEST);
         pie.add(lblEstado, BorderLayout.CENTER);
-        pie.add(btnIniciar, BorderLayout.EAST);
+        JPanel panelAcciones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        panelAcciones.setOpaque(false);
+        panelAcciones.add(btnConfigurarUsuario);
+        panelAcciones.add(btnIniciar);
+        pie.add(panelAcciones, BorderLayout.EAST);
+        btnConfigurarUsuario.addActionListener(e -> abrirConfiguracionUsuario());
         btnInicio.addActionListener(e -> accionVolverInicio.run());
         btnIniciar.addActionListener(e -> control.iniciarPartida());
 
@@ -160,6 +170,10 @@ public class VistaSala extends JFrame implements IObservador {
 
     @Override
     public void actualizar(TipoActualizacionModelo tipo) {
+        if (tipo == TipoActualizacionModelo.USUARIO_CONFIGURADO) {
+            SwingUtilities.invokeLater(this::refrescar);
+            return;
+        }
         if (tipo == TipoActualizacionModelo.CONFIGURACION_ACTUALIZADA) {
             cargarConfiguracion(modelo.getConfiguracionPartida());
             configuracionPendiente = false;
@@ -211,12 +225,41 @@ public class VistaSala extends JFrame implements IObservador {
         centro.setLayout(new GridLayout(1, centro.getComponentCount(), 10, 10));
         centro.revalidate();
         centro.repaint();
+        btnConfigurarUsuario.setEnabled(controlConfiguracionUsuario != null
+                && modelo.getJugadorLocal() != null
+                && modelo.getEstadoConexion()
+                == EstadoConexion.EN_SALA
+        );
     }
 
     // Deja de observar el modelo y cierra la ventana.
     public void cerrar() {
+        if (vistaConfiguracionUsuario != null) {
+            vistaConfiguracionUsuario.dispose();
+        }
         modelo.eliminarObserver(this);
         dispose();
+    }
+
+    private void abrirConfiguracionUsuario() {
+        if (controlConfiguracionUsuario == null
+                || modelo.getJugadorLocal() == null
+                || modelo.getEstadoConexion()
+                != EstadoConexion.EN_SALA) {
+
+            return;
+        }
+
+        if (vistaConfiguracionUsuario != null && vistaConfiguracionUsuario.isDisplayable()) {
+            vistaConfiguracionUsuario.toFront();
+            return;
+        }
+        vistaConfiguracionUsuario = new VistaConfiguracionUsuario(
+                this,
+                controlConfiguracionUsuario,
+                modelo
+        );
+        vistaConfiguracionUsuario.setVisible(true);
     }
 
     private String textoEstado() {

@@ -231,7 +231,7 @@ public class Tablero {
         if (ficha == null || ficha.getEstado() != EstadoFicha.EN_PASILLO || valorDado <= 0) {
             return;
         }
-        int limiteMeta = 7;
+        int limiteMeta = 8;
         int posicionActual = ficha.getPasosDados();
         int pasosFaltantes = limiteMeta - posicionActual;
         if (valorDado == pasosFaltantes) {
@@ -239,11 +239,11 @@ public class Tablero {
             CasillaMeta meta = new CasillaMeta(ficha.getJugador().getColor());
             ficha.cambiarPosicion(meta);
             ficha.cambiarEstado(EstadoFicha.EN_META);
-
         } else {
             int recorrido = posicionActual + valorDado;
             int nuevaPosicion = recorrido % (2 * limiteMeta);
-            if (nuevaPosicion > limiteMeta) {nuevaPosicion = 2 * limiteMeta - nuevaPosicion;
+            if (nuevaPosicion > limiteMeta) {
+                nuevaPosicion = 2 * limiteMeta - nuevaPosicion;
             }
             ficha.setPasosDados(nuevaPosicion);
         }

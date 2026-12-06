@@ -17,6 +17,10 @@ public enum TipoActualizacionModelo {
     CONFIGURACION_ACTUALIZADA,
     CONFIGURACION_RECHAZADA,
 
+    // Configuración de usuario
+    USUARIO_CONFIGURADO,
+    CONFIGURACION_USUARIO_RECHAZADA,
+
     // Inicio de la partida
     PARTIDA_INICIADA,
     INICIO_RECHAZADO,

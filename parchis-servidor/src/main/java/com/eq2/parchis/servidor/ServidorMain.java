@@ -46,9 +46,10 @@ public class ServidorMain {
         IGestorDado gestorDado = new GestorDado();
         IGestorFichas gestorFichas = new GestorFichas();
         IGestorTablero gestorTablero = new GestorTablero();
+        IGestorConfigurarUsuario gestorConfiguracionUsuario = new GestorConfigurarUsuario();
 
         // 5. Instanciar el mediador con la sala de la partida.
-        IMediadorServidor mediador = new MediadorServidor(gestorTurno, gestorDado, gestorFichas, gestorTablero,
+        IMediadorServidor mediador = new MediadorServidor(gestorTurno, gestorDado, gestorFichas, gestorTablero, gestorConfiguracionUsuario,
                 crearSala(partidas), partidas);
 
         // 6. Instanciar el manejador de eventos; se suscribe al bus al crearse.

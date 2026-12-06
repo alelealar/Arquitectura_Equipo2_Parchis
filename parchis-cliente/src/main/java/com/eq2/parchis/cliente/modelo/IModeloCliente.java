@@ -77,4 +77,10 @@ public interface IModeloCliente {
 
     // Guarda el motivo en el último error.
     void registrarMovimientoRechazado(MovimientoRechazadoDTO dto);
+
+    // Configuración de usuario
+    void actualizarUsuarioConfigurado(UsuarioConfiguradoDTO dto);
+    void registrarConfiguracionUsuarioRechazada(ConfiguracionUsuarioRechazadaDTO dto);
+    UsuarioConfiguradoDTO getUltimoUsuarioConfigurado();
+    String getErrorConfiguracionUsuario();
 }

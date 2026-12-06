@@ -1,10 +1,7 @@
 package com.eq2.parchis.cliente;
 
 import com.eq2.parchis.cliente.bus.BusEventosCliente;
-import com.eq2.parchis.cliente.control.ControlPartida;
-import com.eq2.parchis.cliente.control.IControlPartida;
-import com.eq2.parchis.cliente.control.ControlConexion;
-import com.eq2.parchis.cliente.control.IControlConexion;
+import com.eq2.parchis.cliente.control.*;
 import com.eq2.parchis.cliente.eventos.ManejadorEventosCliente;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.ModeloCliente;
@@ -33,9 +30,15 @@ public class ClienteMain {
         // 3. Crear los controladores.
         IControlPartida controlPartida = new ControlPartida(modelo, bus);
         IControlConexion controlConexion = new ControlConexion(modelo, bus);
+        IControlConfigurarUsuario controlConfiguracionUsuario = new ControlConfigurarUsuario(modelo, bus);
 
-        // 4. Crear el manejador de eventos; se suscribe al bus al crearse.
-        new ManejadorEventosCliente(controlPartida, controlConexion, bus);
+        // 4. Crear el manejador de eventos.
+        new ManejadorEventosCliente(
+                controlPartida,
+                controlConexion,
+                controlConfiguracionUsuario,
+                bus
+        );
 
         // 5. Crear el proxy; abre el socket cuando la sala pide conectar.
         ProxyCliente proxy = new ProxyCliente(bus);
@@ -43,7 +46,7 @@ public class ClienteMain {
 
         // 6. Mostrar la sala; al iniciar la partida el navegador abre la pantalla de juego.
         SwingUtilities.invokeLater(() -> {
-            VistaSala vistaSala = new VistaSala(controlConexion, modelo);
+            VistaSala vistaSala = new VistaSala(controlConexion, modelo, controlConfiguracionUsuario);
             new NavegadorVistas(modelo, controlPartida, vistaSala);
             VentanaPrincipal ventanaPrincipal = new VentanaPrincipal(controlConexion, vistaSala);
             ventanaPrincipal.setVisible(true);

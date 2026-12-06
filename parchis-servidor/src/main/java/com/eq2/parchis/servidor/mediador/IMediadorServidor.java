@@ -1,14 +1,11 @@
 package com.eq2.parchis.servidor.mediador;
 
-import com.eq2.parchis.comunes.dtos.SolicitudIncorporarFichaDTO;
-import com.eq2.parchis.comunes.dtos.SolicitudLanzarDadoDTO;
-import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
+import com.eq2.parchis.comunes.dtos.*;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoLanzamiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoMovimiento;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoIncorporacion;
-import com.eq2.parchis.comunes.dtos.SolicitudMoverFichaDTO;
 
 import java.util.List;
 
@@ -35,5 +32,7 @@ public interface IMediadorServidor {
     ResultadoMovimiento moverFicha(SolicitudMoverFichaDTO solicitud, Long idJugador);
 
     ResultadoIncorporacion incorporarFicha(SolicitudIncorporarFichaDTO solicitud, Long idJugador);
+
+    UsuarioConfiguradoDTO configurarUsuario(SolicitudConfigurarUsuarioDTO solicitud, Long idJugador);
 
 }

@@ -5,10 +5,8 @@ import com.eq2.parchis.cliente.control.ControlPartida;
 import com.eq2.parchis.cliente.modelo.ModeloCliente;
 import com.eq2.parchis.cliente.red.ProxyCliente;
 import com.eq2.parchis.cliente.vista.PanelFichas;
-import com.eq2.parchis.cliente.vista.VistaPartida;
 import com.eq2.parchis.comunes.dtos.EntradaRankingDTO;
 import com.eq2.parchis.comunes.dtos.PartidaFinalizadaDTO;
-import com.eq2.parchis.comunes.enums.ColorJugador;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.*;

@@ -2,6 +2,7 @@ package com.eq2.parchis.cliente.eventos;
 
 import com.eq2.parchis.cliente.control.IControlPartida;
 import com.eq2.parchis.cliente.control.IControlConexion;
+import com.eq2.parchis.cliente.control.IControlConfigurarUsuario;
 
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.bus.ISubscriptor;
@@ -17,6 +18,7 @@ import java.util.Objects;
 public class ManejadorEventosCliente implements ISubscriptor {
 
     private final IControlPartida controlador;
+    private IControlConfigurarUsuario controlConfiguracionUsuario;
     private final IBusEventos busEventos;
 
     // Es null en el arranque de prueba sin sala (ClientePruebaDado).
@@ -27,6 +29,18 @@ public class ManejadorEventosCliente implements ISubscriptor {
         this.busEventos = Objects.requireNonNull(busEventos);
         suscribirEventos();
         suscribirEventosFichas();
+    }
+
+    public ManejadorEventosCliente(IControlPartida controlador, IControlConexion controlConexion, IControlConfigurarUsuario controlConfiguracionUsuario, IBusEventos busEventos) {
+        this(controlador, controlConexion, busEventos);
+        this.controlConfiguracionUsuario = Objects.requireNonNull(controlConfiguracionUsuario);
+        suscribirEventosConfiguracionUsuario();
+    }
+
+    //Eventos de la configuracion del usuario
+    private void suscribirEventosConfiguracionUsuario() {
+        busEventos.suscribir(UsuarioConfiguradoEvento.class, this);
+        busEventos.suscribir(ConfigurarUsuarioRechazadoEvento.class, this);
     }
 
     // Eventos del movimiento de fichas.
@@ -94,6 +108,10 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case PartidaIniciadaEvento iniciada -> controlConexion.partidaIniciada(iniciada.getDto());
             case InicioRechazadoEvento rechazo -> controlConexion.inicioRechazado(rechazo.getMotivo());
             case PartidaFinalizadaEvento finalizada -> controlador.procesarPartidaFinalizada(finalizada.getDto());
+            case UsuarioConfiguradoEvento configurado -> controlConfiguracionUsuario.procesarUsuarioConfigurado(configurado.getDto());
+            case ConfigurarUsuarioRechazadoEvento rechazo -> controlConfiguracionUsuario.procesarConfiguracionUsuarioRechazada(rechazo.getDto());
+
+
             default -> {
                 // Evento no atendido por el manejador.
             }

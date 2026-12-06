@@ -30,8 +30,8 @@ public class NavegadorVistas implements IObservador {
             return;
         }
         modelo.eliminarObserver(this);
-        // Pantalla de juego provisional, todavía sin tablero.
-        new VistaPartida(controlPartida, modelo).setVisible(true);
+        VistaJuego vistaJuego = new VistaJuego(controlPartida, modelo);
+        vistaJuego.setVisible(true);
         vistaSala.cerrar();
     }
 }

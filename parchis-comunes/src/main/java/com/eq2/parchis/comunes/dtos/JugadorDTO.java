@@ -15,11 +15,17 @@ public class JugadorDTO implements Serializable {
     private final Long idJugador;
     private final String nombre;
     private final ColorJugador color;
+    private final String avatar;
 
     public JugadorDTO(Long idJugador, String nombre, ColorJugador color) {
+        this(idJugador, nombre, color, null);
+    }
+
+    public JugadorDTO(Long idJugador, String nombre, ColorJugador color, String avatar) {
         this.idJugador = idJugador;
         this.nombre = nombre;
         this.color = color;
+        this.avatar = avatar;
     }
 
     public Long getIdJugador() {
@@ -32,6 +38,10 @@ public class JugadorDTO implements Serializable {
 
     public ColorJugador getColor() {
         return color;
+    }
+
+    public String getAvatar() {
+        return avatar;
     }
 
     @Override

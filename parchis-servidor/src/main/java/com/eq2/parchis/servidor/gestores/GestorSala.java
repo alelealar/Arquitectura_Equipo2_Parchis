@@ -1,5 +1,6 @@
 package com.eq2.parchis.servidor.gestores;
 
+import com.eq2.parchis.comunes.catalogos.CatalogoAvatares;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
@@ -112,7 +113,7 @@ public class GestorSala implements IGestorSala {
     }
 
     private ResultadoConexion admitir(long idConexion, String nombre) {
-        Jugador jugador = new Jugador(siguienteIdJugador++, nombre, siguienteColor(), null);
+        Jugador jugador = new Jugador(siguienteIdJugador++, nombre, siguienteColor(), CatalogoAvatares.obtenerAvatarPorDefecto());
         partida.agregarJugador(jugador);
         if (idConexionAnfitrion == null) {
             partida.setAnfitrion(jugador);
@@ -141,6 +142,6 @@ public class GestorSala implements IGestorSala {
     }
 
     private JugadorDTO convertir(Jugador jugador) {
-        return new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), jugador.getColor());
+        return new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), jugador.getColor(), jugador.getAvatar());
     }
 }
