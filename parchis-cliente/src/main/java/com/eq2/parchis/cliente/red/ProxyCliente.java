@@ -6,6 +6,7 @@ import com.eq2.parchis.comunes.eventos.ConectarEvento;
 import com.eq2.parchis.comunes.eventos.Evento;
 import com.eq2.parchis.comunes.eventos.EventoDeCliente;
 import com.eq2.parchis.comunes.eventos.EventoDeServidor;
+import com.eq2.parchis.comunes.eventos.FalloConexionEvento;
 import com.eq2.parchis.comunes.red.ConexionEventos;
 import com.eq2.parchis.comunes.red.ConfiguracionRed;
 
@@ -75,18 +76,30 @@ public class ProxyCliente implements ISubscriptor {
     public void manejar(Evento evento) {
         // La solicitud de entrar a la sala abre primero el socket.
         if (evento instanceof ConectarEvento conectar && !estaConectado()) {
-            conectarPara(conectar);
+            if (!conectarPara(conectar)) {
+                return;
+            }
         }
-        enviar(evento);
+        try {
+            enviar(evento);
+        } catch (UncheckedIOException | IllegalStateException e) {
+            notificarFallo("Se perdió la conexión con el servidor. Verifica que siga activo y vuelve a intentar.");
+        }
     }
 
-    private void conectarPara(ConectarEvento evento) {
+    private boolean conectarPara(ConectarEvento evento) {
         try {
             conectar(evento.getHost(), evento.getPuerto());
+            return true;
         } catch (IOException e) {
-            // TODO: publicar ConexionFallidaEvento para que la sala muestre el error.
-            throw new UncheckedIOException("No se pudo conectar con el servidor", e);
+            notificarFallo("No hay un servidor disponible en " + evento.getHost() + ":"
+                    + evento.getPuerto() + ". Inicia el servidor y vuelve a intentar.");
+            return false;
         }
+    }
+
+    private void notificarFallo(String mensaje) {
+        publicar(new FalloConexionEvento(mensaje));
     }
 
     public void publicar(Evento evento) {
@@ -99,6 +112,7 @@ public class ProxyCliente implements ISubscriptor {
     }
 
     private void escuchar(ConexionEventos origen) {
+        boolean conexionPerdida = false;
         try {
             while (true) {
                 Evento evento = origen.recibir();
@@ -107,7 +121,13 @@ public class ProxyCliente implements ISubscriptor {
                 }
             }
         } catch (IOException e) {
-            // Conexión cerrada por el servidor o por desconectar()
+            // Si el proxy aún conserva esta conexión, el servidor la cerró inesperadamente.
+            synchronized (this) {
+                if (conexion == origen) {
+                    conexion = null;
+                    conexionPerdida = true;
+                }
+            }
         } finally {
             synchronized (this) {
                 if (conexion == origen) {
@@ -115,6 +135,9 @@ public class ProxyCliente implements ISubscriptor {
                 }
             }
             origen.close();
+        }
+        if (conexionPerdida) {
+            notificarFallo("Se perdió la conexión con el servidor. Verifica que siga activo y vuelve a intentar.");
         }
     }
 

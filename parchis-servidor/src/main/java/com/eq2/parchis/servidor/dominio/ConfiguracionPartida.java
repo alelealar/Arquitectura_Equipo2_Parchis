@@ -1,11 +1,16 @@
 package com.eq2.parchis.servidor.dominio;
 
+import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
+
 /**
  * Representa los parámetros de configuración definidos por el anfitrión
  * antes de iniciar una partida de Parchís.
  *
  */
 public class ConfiguracionPartida {
+
+    /** Nombre visible de la sala. */
+    private String nombreSala;
 
     /** Cantidad de fichas asignadas a cada jugador (entre 1 y 4). */
     private int fichasPorJugador;
@@ -20,14 +25,37 @@ public class ConfiguracionPartida {
     private int valorParaSalirBase;
 
     public ConfiguracionPartida() {
-        this(4, 4, 5, 5);
+        this("Sala de Parchís", 4, 4, 5, 5);
     }
 
     public ConfiguracionPartida(int fichasPorJugador, int casillasSegurasPorAla, int numCasillaSalidaPorAla, int valorParaSalirBase) {
+        this("Sala de Parchís", fichasPorJugador, casillasSegurasPorAla,
+                numCasillaSalidaPorAla, valorParaSalirBase);
+    }
+
+    public ConfiguracionPartida(String nombreSala, int fichasPorJugador, int casillasSegurasPorAla,
+                                int numCasillaSalidaPorAla, int valorParaSalirBase) {
+        setNombreSala(nombreSala);
         setFichasPorJugador(fichasPorJugador);
         setCasillasSegurasPorAla(casillasSegurasPorAla);
         setNumCasillaSalidaPorAla(numCasillaSalidaPorAla);
         setValorParaSalirBase(valorParaSalirBase);
+    }
+
+    public ConfiguracionPartida(ConfiguracionPartidaDTO dto) {
+        this(dto.getNombreSala(), dto.getFichasPorJugador(), dto.getCasillasSegurasPorAla(),
+                5, dto.getValorParaSalirBase());
+    }
+
+    public String getNombreSala() {
+        return nombreSala;
+    }
+
+    public void setNombreSala(String nombreSala) {
+        if (nombreSala == null || nombreSala.trim().isEmpty() || nombreSala.trim().length() > 60) {
+            throw new IllegalArgumentException("El nombre de la sala debe tener entre 1 y 60 caracteres.");
+        }
+        this.nombreSala = nombreSala.trim();
     }
 
     public int getFichasPorJugador() {
@@ -72,5 +100,10 @@ public class ConfiguracionPartida {
             throw new IllegalArgumentException("El valor para salir debe estar entre 1 y 6");
         }
         this.valorParaSalirBase = valorParaSalirBase;
+    }
+
+    public ConfiguracionPartidaDTO toDTO() {
+        return new ConfiguracionPartidaDTO(nombreSala, fichasPorJugador,
+                casillasSegurasPorAla, valorParaSalirBase);
     }
 }

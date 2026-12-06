@@ -52,6 +52,9 @@ public class ManejadorEventosCliente implements ISubscriptor {
         busEventos.suscribir(JugadorUnidoEvento.class, this);
         busEventos.suscribir(PartidaIniciadaEvento.class, this);
         busEventos.suscribir(InicioRechazadoEvento.class, this);
+        busEventos.suscribir(PartidaConfiguradaEvento.class, this);
+        busEventos.suscribir(ConfiguracionRechazadaEvento.class, this);
+        busEventos.suscribir(FalloConexionEvento.class, this);
     }
 
     /**
@@ -84,6 +87,10 @@ public class ManejadorEventosCliente implements ISubscriptor {
             case IngresoConfirmadoEvento ingreso -> controlConexion.ingresoConfirmado(ingreso.getDto());
             case SolicitudAnfitrionEvento solicitud -> controlConexion.solicitudRecibida(solicitud.getDto());
             case JugadorUnidoEvento unido -> controlConexion.jugadorUnido(unido.getDto());
+            case PartidaConfiguradaEvento configurada ->
+                    controlConexion.partidaConfigurada(configurada.getIdPartida(), configurada.getDto());
+            case ConfiguracionRechazadaEvento rechazo -> controlConexion.configuracionRechazada(rechazo.getMotivo());
+            case FalloConexionEvento fallo -> controlConexion.falloConexion(fallo.getMensaje());
             case PartidaIniciadaEvento iniciada -> controlConexion.partidaIniciada(iniciada.getDto());
             case InicioRechazadoEvento rechazo -> controlConexion.inicioRechazado(rechazo.getMotivo());
             case PartidaFinalizadaEvento finalizada -> controlador.procesarPartidaFinalizada(finalizada.getDto());

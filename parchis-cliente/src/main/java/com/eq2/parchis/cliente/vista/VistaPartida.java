@@ -162,7 +162,6 @@ public class VistaPartida extends JFrame implements IObservador {
 
         boolean bloqueado = modelo.isPartidaFinalizada();
         btnLanzarDado.setEnabled(!bloqueado && modelo.puedeLanzarDado());
-
     }
 
     private void registrar(String mensaje) {

@@ -11,6 +11,7 @@ import com.eq2.parchis.cliente.modelo.ModeloCliente;
 import com.eq2.parchis.cliente.red.ProxyCliente;
 import com.eq2.parchis.cliente.vista.VistaSala;
 import com.eq2.parchis.cliente.vista.NavegadorVistas;
+import com.eq2.parchis.cliente.vista.VentanaPrincipal;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 
 import javax.swing.*;
@@ -44,7 +45,8 @@ public class ClienteMain {
         SwingUtilities.invokeLater(() -> {
             VistaSala vistaSala = new VistaSala(controlConexion, modelo);
             new NavegadorVistas(modelo, controlPartida, vistaSala);
-            vistaSala.setVisible(true);
+            VentanaPrincipal ventanaPrincipal = new VentanaPrincipal(controlConexion, vistaSala);
+            ventanaPrincipal.setVisible(true);
         });
     }
 }

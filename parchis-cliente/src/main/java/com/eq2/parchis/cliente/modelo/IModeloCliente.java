@@ -35,6 +35,9 @@ public interface IModeloCliente {
     void setNombreJugador(String nombre);
     void setEstadoConexion(EstadoConexion estado);
     void actualizarSala(SalaDTO sala);
+    void actualizarConfiguracion(Long idPartida, ConfiguracionPartidaDTO configuracion);
+    void registrarConfiguracionRechazada(String motivo);
+    void registrarErrorConexion(String motivo);
     void agregarJugador(JugadorDTO jugador);
     void agregarSolicitud(SolicitudEntrante solicitud);
     void quitarSolicitud(long idSolicitud);
@@ -46,6 +49,7 @@ public interface IModeloCliente {
     JugadorDTO getAnfitrion();
     List<JugadorDTO> getJugadores();
     List<SolicitudEntrante> getSolicitudesEntrantes();
+    ConfiguracionPartidaDTO getConfiguracionPartida();
     boolean esAnfitrion();
 
     // Inicio de la partida

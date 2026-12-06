@@ -36,6 +36,8 @@ public class ModeloCliente implements IModeloCliente {
     private final List<JugadorDTO> jugadores = new ArrayList<>();
     private final List<SolicitudEntrante> solicitudesEntrantes = new ArrayList<>();
     private String mensajeError;
+    private ConfiguracionPartidaDTO configuracionPartida =
+            new ConfiguracionPartidaDTO("Sala de Parchís", 4, 4, 5);
 
     // Lugar de cada ficha de la partida, por id.
     private final Map<Long, FichaDTO> fichas = new LinkedHashMap<>();
@@ -246,10 +248,36 @@ public class ModeloCliente implements IModeloCliente {
         mensajeError = null;
         jugadorLocal = sala.getJugadorLocal();
         anfitrion = sala.getAnfitrion();
+        if (sala.getConfiguracion() != null) {
+            configuracionPartida = sala.getConfiguracion();
+        }
         jugadores.clear();
         jugadores.addAll(sala.getJugadores());
         estadoConexion = EstadoConexion.EN_SALA;
         notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
+    }
+
+    @Override
+    public void actualizarConfiguracion(Long idPartida, ConfiguracionPartidaDTO configuracion) {
+        if (!Objects.equals(this.idPartida, idPartida) || configuracion == null) {
+            return;
+        }
+        configuracionPartida = configuracion;
+        mensajeError = null;
+        notificarObservers(TipoActualizacionModelo.CONFIGURACION_ACTUALIZADA);
+    }
+
+    @Override
+    public void registrarConfiguracionRechazada(String motivo) {
+        mensajeError = motivo;
+        notificarObservers(TipoActualizacionModelo.CONFIGURACION_RECHAZADA);
+    }
+
+    @Override
+    public void registrarErrorConexion(String motivo) {
+        mensajeError = motivo;
+        estadoConexion = EstadoConexion.ERROR_CONEXION;
+        notificarObservers(TipoActualizacionModelo.ESTADO_CONEXION);
     }
 
     // Otro jugador entró a la sala.
@@ -294,6 +322,9 @@ public class ModeloCliente implements IModeloCliente {
 
     @Override
     public List<SolicitudEntrante> getSolicitudesEntrantes() { return List.copyOf(solicitudesEntrantes); }
+
+    @Override
+    public ConfiguracionPartidaDTO getConfiguracionPartida() { return configuracionPartida; }
 
     @Override
     public String getMensajeError() { return mensajeError; }
@@ -348,6 +379,10 @@ public class ModeloCliente implements IModeloCliente {
         bonoPendiente = dto.isBonoPendiente();
         valorBono = dto.getValorBono();
         bonoPerdido = dto.isBonoPerdido();
+        boolean esBonoDeCaptura = Integer.valueOf(20).equals(dto.getValorBono());
+        bonoCapturaPendiente = dto.isBonoPendiente() && esBonoDeCaptura;
+        valorBonoCaptura = bonoCapturaPendiente ? 20 : null;
+        bonoCapturaPerdido = dto.isBonoPerdido() && esBonoDeCaptura;
         ultimoError = null;
         notificarObservers(TipoActualizacionModelo.FICHA_MOVIDA);
     }

@@ -77,6 +77,12 @@ public class MediadorServidor implements IMediadorServidor {
         return sala().responderSolicitud(idConexionAnfitrion, idSolicitud, aceptada);
     }
 
+    @Override
+    public List<Long> configurarPartida(long idConexionAnfitrion, long idPartida,
+                                        ConfiguracionPartidaDTO configuracion) {
+        return sala().configurarPartida(idConexionAnfitrion, idPartida, configuracion);
+    }
+
     // Delega en la sala.
     @Override
     public ResultadoInicio iniciarPartida(long idConexionAnfitrion) {

@@ -607,7 +607,11 @@ public class Partida {
     }
 
     public void setConfiguracionPartida(ConfiguracionPartida configuracionPartida) {
-        this.configuracionPartida = configuracionPartida;
+        if (estadoPartida != EstadoPartida.EN_ESPERA) {
+            throw new IllegalStateException("La configuración solo se puede cambiar antes de iniciar.");
+        }
+        this.configuracionPartida = Objects.requireNonNull(configuracionPartida);
+        this.tablero = new Tablero(configuracionPartida);
     }
 
     public boolean isTurnoExtra() {

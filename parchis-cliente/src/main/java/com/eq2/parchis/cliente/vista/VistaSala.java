@@ -4,6 +4,8 @@ import com.eq2.parchis.cliente.control.IControlConexion;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
 import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
+import com.eq2.parchis.cliente.modelo.EstadoConexion;
+import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
 import com.eq2.parchis.comunes.red.ConfiguracionRed;
@@ -26,23 +28,34 @@ public class VistaSala extends JFrame implements IObservador {
     private final JButton btnConectar = new JButton("Conectar");
     private final JLabel lblEstado = new JLabel();
     private final DefaultListModel<String> jugadores = new DefaultListModel<>();
+    private JScrollPane listaJugadores;
     private final DefaultListModel<SolicitudEntrante> solicitudes = new DefaultListModel<>();
     private final JList<SolicitudEntrante> lstSolicitudes = new JList<>(solicitudes);
     private final JButton btnAceptar = new JButton("Aceptar");
     private final JPanel panelSolicitudes = new JPanel(new BorderLayout(5, 5));
+    private final JPanel centro = new JPanel();
+    private JPanel panelConfiguracion;
     private final JButton btnIniciar = new JButton("Iniciar partida");
+    private final JButton btnInicio = new JButton("Inicio");
+    private final JLabel lblNombreSala = new JLabel("Sala de Parchís");
+    private final JLabel lblFichas = new JLabel("4");
+    private final JLabel lblCasillasSeguras = new JLabel("4");
+    private final JLabel lblDadoSalida = new JLabel("5");
+    private boolean configuracionPendiente;
+    private Runnable accionVolverInicio = () -> { };
 
     public VistaSala(IControlConexion control, IModeloCliente modelo) {
         this.control = control;
         this.modelo = modelo;
         inicializarComponentes();
         modelo.agregarObserver(this);
+        cargarConfiguracion(modelo.getConfiguracionPartida());
         refrescar();
     }
 
     private void inicializarComponentes() {
         setTitle("Parchís - Sala");
-        setSize(560, 360);
+        setSize(900, 420);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
@@ -56,7 +69,7 @@ public class VistaSala extends JFrame implements IObservador {
         conexion.add(btnConectar);
         btnConectar.addActionListener(e -> conectar());
 
-        JScrollPane listaJugadores = new JScrollPane(new JList<>(jugadores));
+        listaJugadores = new JScrollPane(new JList<>(jugadores));
         listaJugadores.setBorder(BorderFactory.createTitledBorder("Jugadores en la sala"));
 
         panelSolicitudes.setBorder(BorderFactory.createTitledBorder("Solicitudes de ingreso"));
@@ -64,21 +77,62 @@ public class VistaSala extends JFrame implements IObservador {
         panelSolicitudes.add(btnAceptar, BorderLayout.SOUTH);
         btnAceptar.addActionListener(e -> aceptarSeleccionada());
 
-        JPanel centro = new JPanel(new GridLayout(1, 2, 10, 10));
+        panelConfiguracion = crearPanelConfiguracion();
+        centro.setLayout(new GridLayout(1, 1, 10, 10));
         centro.add(listaJugadores);
-        centro.add(panelSolicitudes);
 
         JPanel principal = new JPanel(new BorderLayout(10, 10));
         principal.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         principal.add(conexion, BorderLayout.NORTH);
         principal.add(centro, BorderLayout.CENTER);
         JPanel pie = new JPanel(new BorderLayout(10, 0));
+        pie.add(btnInicio, BorderLayout.WEST);
         pie.add(lblEstado, BorderLayout.CENTER);
         pie.add(btnIniciar, BorderLayout.EAST);
+        btnInicio.addActionListener(e -> accionVolverInicio.run());
         btnIniciar.addActionListener(e -> control.iniciarPartida());
 
         principal.add(pie, BorderLayout.SOUTH);
         setContentPane(principal);
+    }
+
+    public void setAccionVolverInicio(Runnable accion) {
+        accionVolverInicio = accion != null ? accion : () -> { };
+    }
+
+    public void mostrarConexionParaUnirse() {
+        configuracionPendiente = false;
+        txtNombre.setText("");
+        txtHost.setText("localhost");
+        txtPuerto.setText(String.valueOf(ConfiguracionRed.PUERTO_POR_DEFECTO));
+        refrescar();
+    }
+
+    public void prepararCreacion(String nombre, String host, int puerto) {
+        txtNombre.setText(nombre);
+        txtHost.setText(host);
+        txtPuerto.setText(String.valueOf(puerto));
+        configuracionPendiente = true;
+        refrescar();
+    }
+
+    private JPanel crearPanelConfiguracion() {
+        JPanel panel = new JPanel(new GridLayout(4, 1, 5, 8));
+        panel.setBorder(BorderFactory.createTitledBorder("Configuración de la partida"));
+        panel.add(lblNombreSala);
+        panel.add(lblFichas);
+        panel.add(lblCasillasSeguras);
+        panel.add(lblDadoSalida);
+        return panel;
+    }
+
+    private void cargarConfiguracion(ConfiguracionPartidaDTO configuracion) {
+        if (configuracion == null) return;
+        lblNombreSala.setText("Sala: " + configuracion.getNombreSala());
+        lblFichas.setText("Fichas por jugador: " + configuracion.getFichasPorJugador());
+        lblCasillasSeguras.setText("Casillas seguras por ala: " + configuracion.getCasillasSegurasPorAla());
+        lblDadoSalida.setText("Dado para salir: " + configuracion.getValorParaSalirBase());
+        setTitle("Parchís - " + configuracion.getNombreSala());
     }
 
     private void conectar() {
@@ -106,6 +160,15 @@ public class VistaSala extends JFrame implements IObservador {
 
     @Override
     public void actualizar(TipoActualizacionModelo tipo) {
+        if (tipo == TipoActualizacionModelo.CONFIGURACION_ACTUALIZADA) {
+            cargarConfiguracion(modelo.getConfiguracionPartida());
+            configuracionPendiente = false;
+        } else if (tipo == TipoActualizacionModelo.CONFIGURACION_RECHAZADA) {
+            configuracionPendiente = false;
+        } else if (tipo == TipoActualizacionModelo.SALA_ACTUALIZADA
+                && !configuracionPendiente) {
+            cargarConfiguracion(modelo.getConfiguracionPartida());
+        }
         refrescar();
     }
 
@@ -118,6 +181,7 @@ public class VistaSala extends JFrame implements IObservador {
         txtHost.setEnabled(desconectado);
         txtPuerto.setEnabled(desconectado);
         btnConectar.setEnabled(desconectado);
+        btnInicio.setVisible(desconectado);
         lblEstado.setText(textoEstado());
 
         jugadores.clear();
@@ -129,9 +193,24 @@ public class VistaSala extends JFrame implements IObservador {
 
         solicitudes.clear();
         modelo.getSolicitudesEntrantes().forEach(solicitudes::addElement);
-        panelSolicitudes.setVisible(modelo.esAnfitrion());
+        boolean enSala = modelo.getEstadoConexion() == EstadoConexion.EN_SALA
+                || modelo.getEstadoConexion() == EstadoConexion.EN_PARTIDA;
+        panelConfiguracion.setVisible(enSala);
+        panelSolicitudes.setVisible(enSala && modelo.esAnfitrion());
         btnIniciar.setVisible(modelo.esAnfitrion());
-        btnIniciar.setEnabled(modelo.puedeIniciarPartida());
+        btnIniciar.setEnabled(modelo.puedeIniciarPartida() && !configuracionPendiente);
+
+        centro.removeAll();
+        centro.add(listaJugadores);
+        if (enSala && modelo.esAnfitrion()) {
+            centro.add(panelSolicitudes);
+        }
+        if (enSala) {
+            centro.add(panelConfiguracion);
+        }
+        centro.setLayout(new GridLayout(1, centro.getComponentCount(), 10, 10));
+        centro.revalidate();
+        centro.repaint();
     }
 
     // Deja de observar el modelo y cierra la ventana.
@@ -145,7 +224,9 @@ public class VistaSala extends JFrame implements IObservador {
             case DESCONECTADO -> "Sin conectar.";
             case ESPERANDO_CONFIRMACION -> "Esperando a que el anfitrión te acepte...";
             case EN_SALA -> textoSala();
-            case ERROR_CONEXION -> "No se pudo conectar con el servidor.";
+            case ERROR_CONEXION -> modelo.getMensajeError() != null
+                    ? modelo.getMensajeError()
+                    : "No se pudo conectar con el servidor.";
             case SOLICITUD_RECHAZADA -> "Tu solicitud fue rechazada.";
             case EN_PARTIDA -> "La partida comenzó.";
         };
@@ -153,13 +234,16 @@ public class VistaSala extends JFrame implements IObservador {
 
     private String textoSala() {
         if (modelo.getMensajeError() != null) {
-            return "No se pudo iniciar la partida: " + modelo.getMensajeError();
+            return "No se pudo guardar la configuración: " + modelo.getMensajeError();
         }
         if (!modelo.esAnfitrion()) {
             return "Estás en la sala. Espera a que el anfitrión inicie la partida.";
         }
-        return modelo.puedeIniciarPartida()
-                ? "Eres el anfitrión. Puedes iniciar la partida."
-                : "Eres el anfitrión. Se necesitan al menos 2 jugadores para iniciar.";
+        if (!modelo.puedeIniciarPartida()) {
+            return "Eres el anfitrión. Se necesitan al menos 2 jugadores para iniciar.";
+        }
+        return configuracionPendiente
+                ? "Guardando la configuración de la partida..."
+                : "Eres el anfitrión. Puedes iniciar la partida.";
     }
 }

@@ -1,6 +1,7 @@
 package com.eq2.parchis.servidor.gestores;
 
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
@@ -8,6 +9,7 @@ import com.eq2.parchis.comunes.enums.ColorJugador;
 import com.eq2.parchis.comunes.enums.EstadoPartida;
 import com.eq2.parchis.servidor.dominio.Jugador;
 import com.eq2.parchis.servidor.dominio.Partida;
+import com.eq2.parchis.servidor.dominio.ConfiguracionPartida;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoConexion;
 import com.eq2.parchis.servidor.resultadosOperaciones.ResultadoInicio;
 
@@ -75,6 +77,25 @@ public class GestorSala implements IGestorSala {
         return admitir(solicitud.getIdConexion(), solicitud.getNombreJugador());
     }
 
+    @Override
+    public synchronized List<Long> configurarPartida(long idConexionAnfitrion, long idPartida,
+                                                      ConfiguracionPartidaDTO configuracion) {
+        if (!Objects.equals(this.idConexionAnfitrion, idConexionAnfitrion)) {
+            throw new IllegalStateException("Solo el anfitrión puede configurar la partida.");
+        }
+        if (!Objects.equals(partida.getIdPartida(), idPartida)) {
+            throw new IllegalArgumentException("La configuración corresponde a otra partida.");
+        }
+        if (partida.getEstadoPartida() != EstadoPartida.EN_ESPERA) {
+            throw new IllegalStateException("La configuración solo se puede cambiar antes de iniciar.");
+        }
+        if (configuracion == null) {
+            throw new IllegalArgumentException("La configuración es obligatoria.");
+        }
+        partida.setConfiguracionPartida(new ConfiguracionPartida(configuracion));
+        return new ArrayList<>(jugadoresPorConexion.keySet());
+    }
+
     // Inicia la partida y descarta las solicitudes que seguían en espera.
     @Override
     public synchronized ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
@@ -115,7 +136,8 @@ public class GestorSala implements IGestorSala {
 
     private SalaDTO crearSala(JugadorDTO jugadorLocal) {
         List<JugadorDTO> jugadores = partida.getJugadores().stream().map(this::convertir).toList();
-        return new SalaDTO(partida.getIdPartida(), jugadorLocal, convertir(partida.getAnfitrion()), jugadores);
+        return new SalaDTO(partida.getIdPartida(), jugadorLocal, convertir(partida.getAnfitrion()), jugadores,
+                partida.getConfiguracionPartida().toDTO());
     }
 
     private JugadorDTO convertir(Jugador jugador) {

@@ -14,6 +14,8 @@ public enum TipoActualizacionModelo {
     ESTADO_CONEXION,
     SALA_ACTUALIZADA,
     SOLICITUDES_ACTUALIZADAS,
+    CONFIGURACION_ACTUALIZADA,
+    CONFIGURACION_RECHAZADA,
 
     // Inicio de la partida
     PARTIDA_INICIADA,

@@ -59,6 +59,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
         bus.suscribir(ConectarEvento.class, this);
         bus.suscribir(ResponderSolicitudEvento.class, this);
         bus.suscribir(IniciarPartidaEvento.class, this);
+        bus.suscribir(ConfigurarPartidaEvento.class, this);
     }
 
     /**
@@ -73,6 +74,7 @@ public class ManejadorEventosServidor implements ISubscriptor {
             case ConectarEvento conectar -> procesarConectar(conectar);
             case ResponderSolicitudEvento respuesta -> procesarResponder(respuesta);
             case IniciarPartidaEvento iniciar -> procesarIniciar(iniciar);
+            case ConfigurarPartidaEvento configurar -> procesarConfigurarPartida(configurar);
             // Eventos del movimiento de fichas.
             case SolicitarMoverFichaEvento mover -> procesarMoverFicha(mover);
             case SolicitarIncorporarFichaEvento e -> procesarIncorporarFicha(e);
@@ -243,6 +245,21 @@ public class ManejadorEventosServidor implements ISubscriptor {
         }
         for (Long conexion : resultado.getConexionesJugadores()) {
             bus.publicar(new PartidaIniciadaEvento(resultado.getPartida(), conexion));
+        }
+    }
+
+    private void procesarConfigurarPartida(ConfigurarPartidaEvento evento) {
+        Long idConexion = evento.getIdConexionOrigen();
+        if (idConexion == null) {
+            return;
+        }
+        try {
+            var conexiones = mediador.configurarPartida(idConexion, evento.getIdPartida(), evento.getDto());
+            for (Long conexion : conexiones) {
+                bus.publicar(new PartidaConfiguradaEvento(evento.getIdPartida(), evento.getDto(), conexion));
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            bus.publicar(new ConfiguracionRechazadaEvento(e.getMessage(), idConexion));
         }
     }
 

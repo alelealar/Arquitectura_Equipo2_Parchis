@@ -5,12 +5,15 @@ import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
+import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
+import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudAnfitrionDTO;
 import com.eq2.parchis.comunes.dtos.SolicitudConexionDTO;
 import com.eq2.parchis.comunes.eventos.ConectarEvento;
+import com.eq2.parchis.comunes.eventos.ConfigurarPartidaEvento;
 import com.eq2.parchis.comunes.eventos.IniciarPartidaEvento;
 import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
 
@@ -25,6 +28,7 @@ public class ControlConexion implements IControlConexion {
 
     private final IModeloCliente modelo;
     private final IBusEventos bus;
+    private volatile ConfiguracionPartidaDTO configuracionInicialPendiente;
 
     public ControlConexion(IModeloCliente modelo, IBusEventos bus) {
         this.modelo = Objects.requireNonNull(modelo);
@@ -43,6 +47,17 @@ public class ControlConexion implements IControlConexion {
     }
 
     @Override
+    public void crearPartida(String nombre, String host, int puerto, ConfiguracionPartidaDTO configuracion) {
+        configuracionInicialPendiente = Objects.requireNonNull(configuracion);
+        solicitarConexion(nombre, host, puerto);
+    }
+
+    @Override
+    public void cancelarCreacion() {
+        configuracionInicialPendiente = null;
+    }
+
+    @Override
     public void responderSolicitud(long idSolicitud, boolean aceptada) {
         modelo.quitarSolicitud(idSolicitud);
         bus.publicar(new ResponderSolicitudEvento(new RespuestaSolicitudDTO(idSolicitud, aceptada)));
@@ -56,7 +71,20 @@ public class ControlConexion implements IControlConexion {
 
     @Override
     public void ingresoConfirmado(SalaDTO sala) {
-        ejecutarEnEDT(() -> modelo.actualizarSala(sala));
+        ejecutarEnEDT(() -> {
+            modelo.actualizarSala(sala);
+            ConfiguracionPartidaDTO configuracion = configuracionInicialPendiente;
+            if (configuracion == null) {
+                return;
+            }
+            configuracionInicialPendiente = null;
+            if (!modelo.esAnfitrion()) {
+                modelo.registrarConfiguracionRechazada("Esta sala ya tiene otro anfitrión.");
+                return;
+            }
+            new Thread(() -> bus.publicar(new ConfigurarPartidaEvento(sala.getIdPartida(), configuracion)),
+                    "configurar-partida-inicial").start();
+        });
     }
 
     @Override
@@ -68,6 +96,21 @@ public class ControlConexion implements IControlConexion {
     @Override
     public void jugadorUnido(JugadorDTO jugador) {
         ejecutarEnEDT(() -> modelo.agregarJugador(jugador));
+    }
+
+    @Override
+    public void partidaConfigurada(Long idPartida, ConfiguracionPartidaDTO configuracion) {
+        ejecutarEnEDT(() -> modelo.actualizarConfiguracion(idPartida, configuracion));
+    }
+
+    @Override
+    public void configuracionRechazada(String motivo) {
+        ejecutarEnEDT(() -> modelo.registrarConfiguracionRechazada(motivo));
+    }
+
+    @Override
+    public void falloConexion(String mensaje) {
+        ejecutarEnEDT(() -> modelo.registrarErrorConexion(mensaje));
     }
 
     @Override

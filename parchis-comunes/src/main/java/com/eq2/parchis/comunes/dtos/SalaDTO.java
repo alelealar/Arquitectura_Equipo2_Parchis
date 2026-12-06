@@ -14,12 +14,19 @@ public class SalaDTO implements Serializable {
     private final JugadorDTO jugadorLocal;
     private final JugadorDTO anfitrion;
     private final List<JugadorDTO> jugadores;
+    private final ConfiguracionPartidaDTO configuracion;
 
     public SalaDTO(Long idPartida, JugadorDTO jugadorLocal, JugadorDTO anfitrion, List<JugadorDTO> jugadores) {
+        this(idPartida, jugadorLocal, anfitrion, jugadores, null);
+    }
+
+    public SalaDTO(Long idPartida, JugadorDTO jugadorLocal, JugadorDTO anfitrion,
+                   List<JugadorDTO> jugadores, ConfiguracionPartidaDTO configuracion) {
         this.idPartida = idPartida;
         this.jugadorLocal = jugadorLocal;
         this.anfitrion = anfitrion;
         this.jugadores = List.copyOf(jugadores);
+        this.configuracion = configuracion;
     }
 
     public Long getIdPartida() {
@@ -36,5 +43,9 @@ public class SalaDTO implements Serializable {
 
     public List<JugadorDTO> getJugadores() {
         return jugadores;
+    }
+
+    public ConfiguracionPartidaDTO getConfiguracion() {
+        return configuracion;
     }
 }
