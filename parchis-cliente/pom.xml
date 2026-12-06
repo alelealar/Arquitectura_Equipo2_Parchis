@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
     ParchisCliente.jar (ejecutable). Depende SOLO de parchis-comunes.
-    NUNCA agregar parchis-servidor como dependencia: el cliente arranca el
-    servidor como proceso aparte (ver paquete servidorlocal).
+    El servidor se ejecuta aparte; el cliente se conecta por TCP.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"

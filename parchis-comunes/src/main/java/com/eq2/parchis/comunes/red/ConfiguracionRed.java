@@ -9,7 +9,7 @@ public final class ConfiguracionRed {
     public static final int PUERTO_POR_DEFECTO = 5050;
 
 
-    // El LanzadorServidor del cliente espera esta línea antes de conectarse.
+    // Línea que el servidor imprime al iniciar correctamente.
     public static final String MENSAJE_SERVIDOR_LISTO = "SERVIDOR_LISTO";
 
     // Tiempo máximo para establecer la conexión TCP con el servidor.
