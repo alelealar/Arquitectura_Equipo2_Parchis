@@ -26,7 +26,9 @@ import java.util.Objects;
  */
 public class GestorSala implements IGestorSala {
 
-    // Orden en que se asignan los colores al entrar.
+    private static final int MIN_JUGADORES = 2;
+    private static final int MAX_JUGADORES = 4;
+
     private static final List<ColorJugador> COLORES =
             List.of(ColorJugador.ROJO, ColorJugador.AZUL, ColorJugador.VERDE, ColorJugador.AMARILLO);
 
@@ -34,6 +36,7 @@ public class GestorSala implements IGestorSala {
     private final Map<Long, Jugador> jugadoresPorConexion = new LinkedHashMap<>();
     private final Map<Long, SolicitudPendiente> solicitudesPendientes = new LinkedHashMap<>();
     private Long idConexionAnfitrion;
+    private ResultadoInicio ultimoInicioAutomatico;
     private long siguienteIdJugador = 1;
     private long siguienteIdSolicitud = 1;
 
@@ -51,6 +54,9 @@ public class GestorSala implements IGestorSala {
         }
         if (partida.getEstadoPartida() != EstadoPartida.EN_ESPERA) {
             throw new IllegalStateException("La partida ya inició.");
+        }
+        if (partida.getJugadores().size() >= MAX_JUGADORES) {
+            throw new IllegalStateException("La sala ya alcanzó el máximo de 4 jugadores.");
         }
         String limpio = nombre.trim();
         if (idConexionAnfitrion == null) {
@@ -75,12 +81,15 @@ public class GestorSala implements IGestorSala {
         if (!aceptada) {
             return ResultadoConexion.rechazado(solicitud.getIdConexion());
         }
+        if (partida.getJugadores().size() >= MAX_JUGADORES) {
+            throw new IllegalStateException("La sala ya alcanzó el máximo de 4 jugadores.");
+        }
         return admitir(solicitud.getIdConexion(), solicitud.getNombreJugador());
     }
 
     @Override
     public synchronized List<Long> configurarPartida(long idConexionAnfitrion, long idPartida,
-                                                      ConfiguracionPartidaDTO configuracion) {
+                                                     ConfiguracionPartidaDTO configuracion) {
         if (!Objects.equals(this.idConexionAnfitrion, idConexionAnfitrion)) {
             throw new IllegalStateException("Solo el anfitrión puede configurar la partida.");
         }
@@ -97,11 +106,23 @@ public class GestorSala implements IGestorSala {
         return new ArrayList<>(jugadoresPorConexion.keySet());
     }
 
-    // Inicia la partida y descarta las solicitudes que seguían en espera.
     @Override
     public synchronized ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
         if (!Objects.equals(this.idConexionAnfitrion, idConexionAnfitrion)) {
             throw new IllegalStateException("Solo el anfitrión puede iniciar la partida.");
+        }
+        return ejecutarInicioInterno();
+    }
+
+    public synchronized ResultadoInicio consumirInicioAutomatico() {
+        ResultadoInicio inicio = this.ultimoInicioAutomatico;
+        this.ultimoInicioAutomatico = null;
+        return inicio;
+    }
+
+    private ResultadoInicio ejecutarInicioInterno() {
+        if (partida.getJugadores().size() < MIN_JUGADORES) {
+            throw new IllegalStateException("Se requieren al menos 2 jugadores para iniciar la partida.");
         }
         partida.iniciarPartida();
         solicitudesPendientes.clear();
@@ -122,7 +143,12 @@ public class GestorSala implements IGestorSala {
         List<Long> conexionesEnSala = new ArrayList<>(jugadoresPorConexion.keySet());
         jugadoresPorConexion.put(idConexion, jugador);
         JugadorDTO dto = convertir(jugador);
-        return ResultadoConexion.admitido(idConexion, dto, crearSala(dto), conexionesEnSala);
+        ResultadoConexion resultado = ResultadoConexion.admitido(idConexion, dto, crearSala(dto), conexionesEnSala);
+
+        if (partida.getJugadores().size() == MAX_JUGADORES && partida.getEstadoPartida() == EstadoPartida.EN_ESPERA) {
+            this.ultimoInicioAutomatico = ejecutarInicioInterno();
+        }
+        return resultado;
     }
 
     private ColorJugador siguienteColor() {

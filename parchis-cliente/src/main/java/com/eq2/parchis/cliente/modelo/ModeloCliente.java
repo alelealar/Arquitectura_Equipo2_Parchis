@@ -2,7 +2,6 @@ package com.eq2.parchis.cliente.modelo;
 
 import com.eq2.parchis.comunes.dtos.*;
 import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
-import com.eq2.parchis.comunes.eventos.*;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,14 +10,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * Almacena el estado local del cliente y notifica
- * a los observadores cuando recibe actualizaciones.
- */
 public class ModeloCliente implements IModeloCliente {
 
     private final List<IObservador> observadores = new CopyOnWriteArrayList<>();
-    // Se conocen hasta que el servidor admite al jugador en la sala.
     private Long idPartida;
     private Long idJugadorLocal;
     private Long idJugadorActual;
@@ -28,7 +22,6 @@ public class ModeloCliente implements IModeloCliente {
     private PenalizacionDTO ultimaPenalizacion;
     private String ultimoError;
 
-    // Estado de la sala
     private String nombreJugador;
     private EstadoConexion estadoConexion = EstadoConexion.DESCONECTADO;
     private JugadorDTO jugadorLocal;
@@ -39,7 +32,6 @@ public class ModeloCliente implements IModeloCliente {
     private ConfiguracionPartidaDTO configuracionPartida =
             new ConfiguracionPartidaDTO("Sala de Parchís", 4, 4, 5);
 
-    // Lugar de cada ficha de la partida, por id.
     private final Map<Long, FichaDTO> fichas = new LinkedHashMap<>();
     private FichaMovidaDTO ultimoMovimiento;
     private FichaIncorporadaDTO ultimaIncorporacion;
@@ -53,14 +45,12 @@ public class ModeloCliente implements IModeloCliente {
     private Integer valorBonoCaptura;
     private boolean bonoCapturaPerdido;
 
-    // Configuración de usuario
     private UsuarioConfiguradoDTO ultimoUsuarioConfigurado;
     private String errorConfiguracionUsuario;
 
     private boolean partidaFinalizada;
     private PartidaFinalizadaDTO resultadoFinalPartida;
 
-    // Mínimo de jugadores para iniciar la partida.
     private static final int MIN_JUGADORES = 2;
 
     public ModeloCliente(Long idPartida, Long idJugadorLocal, Long idJugadorActual) {
@@ -73,7 +63,6 @@ public class ModeloCliente implements IModeloCliente {
         this.ultimoError = null;
     }
 
-    // El cliente aún no conoce la partida ni su id; llegan al ser admitido.
     public ModeloCliente() {
         this.idPartida = null;
         this.idJugadorLocal = null;
@@ -229,32 +218,36 @@ public class ModeloCliente implements IModeloCliente {
         return bonoCapturaPerdido;
     }
 
-    // Nombre con el que el jugador pidió entrar.
     @Override
     public void setNombreJugador(String nombre) {
         this.nombreJugador = nombre;
     }
 
-    // Cambia el estado frente a la sala y avisa a la vista.
     @Override
     public void setEstadoConexion(EstadoConexion estado) {
         this.estadoConexion = Objects.requireNonNull(estado);
         notificarObservers(TipoActualizacionModelo.ESTADO_CONEXION);
     }
 
-    // El jugador fue admitido; desde aquí conoce su partida y su id.
     @Override
     public void actualizarSala(SalaDTO sala) {
+        if (sala == null) {
+            return;
+        }
         idPartida = sala.getIdPartida();
-        idJugadorLocal = sala.getJugadorLocal().getIdJugador();
+        if (sala.getJugadorLocal() != null) {
+            idJugadorLocal = sala.getJugadorLocal().getIdJugador();
+            jugadorLocal = sala.getJugadorLocal();
+        }
         mensajeError = null;
-        jugadorLocal = sala.getJugadorLocal();
         anfitrion = sala.getAnfitrion();
         if (sala.getConfiguracion() != null) {
             configuracionPartida = sala.getConfiguracion();
         }
         jugadores.clear();
-        jugadores.addAll(sala.getJugadores());
+        if (sala.getJugadores() != null) {
+            jugadores.addAll(sala.getJugadores());
+        }
         estadoConexion = EstadoConexion.EN_SALA;
         notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
     }
@@ -282,23 +275,32 @@ public class ModeloCliente implements IModeloCliente {
         notificarObservers(TipoActualizacionModelo.ESTADO_CONEXION);
     }
 
-    // Otro jugador entró a la sala.
     @Override
     public void agregarJugador(JugadorDTO jugador) {
-        if (jugador != null && !jugadores.contains(jugador)) {
-            jugadores.add(jugador);
-            notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
+        if (jugador == null) {
+            return;
         }
+        for (int i = 0; i < jugadores.size(); i++) {
+            if (Objects.equals(jugadores.get(i).getIdJugador(), jugador.getIdJugador())) {
+                jugadores.set(i, jugador);
+                notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
+                return;
+            }
+        }
+        jugadores.add(jugador);
+        notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
     }
 
-    // Solicitud de ingreso que debe responder el anfitrión.
     @Override
     public void agregarSolicitud(SolicitudEntrante solicitud) {
-        solicitudesEntrantes.add(Objects.requireNonNull(solicitud));
+        if (solicitud == null) {
+            return;
+        }
+        solicitudesEntrantes.removeIf(s -> s.getIdSolicitud() == solicitud.getIdSolicitud());
+        solicitudesEntrantes.add(solicitud);
         notificarObservers(TipoActualizacionModelo.SOLICITUDES_ACTUALIZADAS);
     }
 
-    // La solicitud ya fue respondida.
     @Override
     public void quitarSolicitud(long idSolicitud) {
         if (solicitudesEntrantes.removeIf(s -> s.getIdSolicitud() == idSolicitud)) {
@@ -306,7 +308,6 @@ public class ModeloCliente implements IModeloCliente {
         }
     }
 
-    // Consultas de la sala.
     @Override
     public String getNombreJugador() { return nombreJugador; }
 
@@ -331,43 +332,42 @@ public class ModeloCliente implements IModeloCliente {
     @Override
     public String getMensajeError() { return mensajeError; }
 
-    // El jugador local creó la sala.
     @Override
     public boolean esAnfitrion() {
         return jugadorLocal != null && jugadorLocal.equals(anfitrion);
     }
 
-    // Solo el anfitrión inicia, y con al menos dos jugadores en la sala.
     @Override
     public boolean puedeIniciarPartida() {
         return esAnfitrion() && estadoConexion == EstadoConexion.EN_SALA && jugadores.size() >= MIN_JUGADORES;
     }
 
-    // La partida comenzó; se toma el orden de turnos y quién lanza primero.
     @Override
     public void iniciarPartida(PartidaIniciadaDTO dto) {
-        if (!Objects.equals(idPartida, dto.getIdPartida())) {
+        if (dto == null || !Objects.equals(idPartida, dto.getIdPartida())) {
             return;
         }
         jugadores.clear();
-        jugadores.addAll(dto.getJugadores());
+        if (dto.getJugadores() != null) {
+            jugadores.addAll(dto.getJugadores());
+        }
         solicitudesEntrantes.clear();
         idJugadorActual = dto.getIdJugadorEnTurno();
         fichas.clear();
-        dto.getFichas().forEach(this::registrarFicha);
+        if (dto.getFichas() != null) {
+            dto.getFichas().forEach(this::registrarFicha);
+        }
         mensajeError = null;
         estadoConexion = EstadoConexion.EN_PARTIDA;
         notificarObservers(TipoActualizacionModelo.PARTIDA_INICIADA);
     }
 
-    // El servidor no permitió iniciar la partida.
     @Override
     public void registrarInicioRechazado(String motivo) {
         mensajeError = motivo;
         notificarObservers(TipoActualizacionModelo.INICIO_RECHAZADO);
     }
 
-    // Una ficha se movió: se actualizan las que cambiaron y lo que queda por mover.
     @Override
     public void actualizarFichas(FichaMovidaDTO dto) {
         if (!Objects.equals(idPartida, dto.getIdPartida())) {
@@ -429,7 +429,6 @@ public class ModeloCliente implements IModeloCliente {
         return ultimaIncorporacion;
     }
 
-    // El servidor no movió la ficha; las fichas movibles no cambian.
     @Override
     public void registrarMovimientoRechazado(MovimientoRechazadoDTO dto) {
         if (dto.getIdPartida() != null && !Objects.equals(idPartida, dto.getIdPartida())) {
@@ -448,7 +447,6 @@ public class ModeloCliente implements IModeloCliente {
         if (jugadorActualizado == null) {
             return;
         }
-        // Actualizar al jugador dentro de la lista.
         for (int i = 0; i < jugadores.size(); i++) {
             JugadorDTO jugador = jugadores.get(i);
             if (Objects.equals(jugador.getIdJugador(), jugadorActualizado.getIdJugador())) {
@@ -457,12 +455,10 @@ public class ModeloCliente implements IModeloCliente {
             }
         }
 
-        // Actualizar al jugador local si corresponde.
         if (jugadorLocal != null && Objects.equals(jugadorLocal.getIdJugador(), jugadorActualizado.getIdJugador())) {
             jugadorLocal = jugadorActualizado;
             errorConfiguracionUsuario = null;
         }
-        // Actualizar al anfitrión si corresponde.
         if (anfitrion != null && Objects.equals(anfitrion.getIdJugador(), jugadorActualizado.getIdJugador())) {
             anfitrion = jugadorActualizado;
         }

@@ -6,7 +6,6 @@ import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
 import com.eq2.parchis.comunes.bus.IBusEventos;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
-import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
 import com.eq2.parchis.comunes.dtos.RespuestaSolicitudDTO;
 import com.eq2.parchis.comunes.dtos.SalaDTO;
@@ -20,10 +19,6 @@ import com.eq2.parchis.comunes.eventos.ResponderSolicitudEvento;
 import javax.swing.SwingUtilities;
 import java.util.Objects;
 
-/**
- * Controlador del CU Conectar partida: traduce las acciones de la sala
- * en eventos y las respuestas del servidor en cambios del modelo.
- */
 public class ControlConexion implements IControlConexion {
 
     private final IModeloCliente modelo;
@@ -40,7 +35,6 @@ public class ControlConexion implements IControlConexion {
         modelo.setNombreJugador(nombre);
         modelo.setEstadoConexion(EstadoConexion.ESPERANDO_CONFIRMACION);
         ConectarEvento evento = new ConectarEvento(new SolicitudConexionDTO(nombre), host, puerto);
-        // Abrir el socket puede tardar; no se bloquea la vista.
         Thread hilo = new Thread(() -> bus.publicar(evento), "control-conexion");
         hilo.setDaemon(true);
         hilo.start();
@@ -59,14 +53,19 @@ public class ControlConexion implements IControlConexion {
 
     @Override
     public void responderSolicitud(long idSolicitud, boolean aceptada) {
-        modelo.quitarSolicitud(idSolicitud);
-        bus.publicar(new ResponderSolicitudEvento(new RespuestaSolicitudDTO(idSolicitud, aceptada)));
+        ejecutarEnEDT(() -> modelo.quitarSolicitud(idSolicitud));
+        ResponderSolicitudEvento evento = new ResponderSolicitudEvento(
+                new RespuestaSolicitudDTO(idSolicitud, aceptada));
+        Thread hilo = new Thread(() -> bus.publicar(evento), "responder-solicitud");
+        hilo.setDaemon(true);
+        hilo.start();
     }
 
-    // El servidor valida que quien lo pide sea el anfitrión.
     @Override
     public void iniciarPartida() {
-        bus.publicar(new IniciarPartidaEvento());
+        Thread hilo = new Thread(() -> bus.publicar(new IniciarPartidaEvento()), "iniciar-partida");
+        hilo.setDaemon(true);
+        hilo.start();
     }
 
     @Override
@@ -123,7 +122,6 @@ public class ControlConexion implements IControlConexion {
         ejecutarEnEDT(() -> modelo.registrarInicioRechazado(motivo));
     }
 
-    // Las actualizaciones del modelo se hacen en el hilo de Swing.
     private void ejecutarEnEDT(Runnable accion) {
         if (SwingUtilities.isEventDispatchThread()) {
             accion.run();

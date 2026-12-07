@@ -1,11 +1,15 @@
 package com.eq2.parchis.cliente.vista;
 
+import com.eq2.parchis.cliente.control.IControlConexion;
 import com.eq2.parchis.cliente.control.IControlPartida;
+import com.eq2.parchis.cliente.modelo.EstadoConexion;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
+import com.eq2.parchis.cliente.modelo.SolicitudEntrante;
 import com.eq2.parchis.comunes.catalogos.CatalogoAvatares;
 import com.eq2.parchis.comunes.dtos.*;
 import com.eq2.parchis.comunes.enums.*;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -16,25 +20,53 @@ import java.util.List;
 import javax.swing.Timer;
 
 public class VistaJuego extends JFrame implements IObservador {
+    private static final int MIN_JUGADORES = 2;
+    private static final int MAX_JUGADORES = 4;
+
     private final IModeloCliente modelo;
     private final IControlPartida controlador;
+    private IControlConexion controlConexion;
+
     private final JLabel lblTurno = new JLabel();
     private final JLabel lblMensaje = new JLabel();
     private PanelTablero panelTablero;
+
+    private final JPanel panelSolicitud = new JPanel();
+    private final JLabel lblSolicitudTexto = new JLabel("", SwingConstants.CENTER);
+    private final JButton btnAceptarSolicitud = new JButton("Aceptar");
+    private final JButton btnRechazarSolicitud = new JButton("Rechazar");
+
     private final Map<Long, Point> posicionesFichasPantalla = new HashMap<>();
     private final Map<ColorJugador, Color> paletaVisual = new HashMap<>();
+    private final List<JugadorDTO> ordenLlegada = new ArrayList<>();
+    private final Set<Long> jugadoresListosLocalmente = new HashSet<>();
     private Rectangle boundsDado;
+    private Rectangle boundsBotonListo;
     private boolean mostrarSeleccionFichas;
     private boolean solicitudPendiente;
+    private int segundosCuentaRegresiva;
+    private Timer timerCuentaRegresiva;
     private final Map<String, ImageIcon> imagenesAvatares = new HashMap<>();
 
     public VistaJuego(IControlPartida controlador, IModeloCliente modelo) {
+        this(controlador, modelo, null);
+    }
+
+    public VistaJuego(IControlPartida controlador, IModeloCliente modelo, IControlConexion controlConexion) {
         this.controlador = Objects.requireNonNull(controlador);
         this.modelo = Objects.requireNonNull(modelo);
+        this.controlConexion = controlConexion;
         inicializarPaletaPorDefecto();
         configurarVentana();
         modelo.agregarObserver(this);
-        actualizar(TipoActualizacionModelo.PARTIDA_INICIADA);
+        actualizar(TipoActualizacionModelo.SALA_ACTUALIZADA);
+    }
+
+    public void setControlConexion(IControlConexion controlConexion) {
+        if (controlConexion != null) {
+            this.controlConexion = controlConexion;
+        }
+        refrescarPanelSolicitud();
     }
 
     private void inicializarPaletaPorDefecto() {
@@ -55,7 +87,7 @@ public class VistaJuego extends JFrame implements IObservador {
 
     private void configurarVentana() {
         setTitle("Parchís - Equipo 2");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setResizable(false);
         panelTablero = new PanelTablero();
         panelTablero.setPreferredSize(new Dimension(1220, 750));
@@ -64,10 +96,229 @@ public class VistaJuego extends JFrame implements IObservador {
         setLocationRelativeTo(null);
     }
 
-    @Override public void dispose() {
+    private void inicializarPanelSolicitud() {
+        panelSolicitud.setLayout(null);
+        panelSolicitud.setBackground(new Color(98, 0, 179));
+        panelSolicitud.setBorder(BorderFactory.createLineBorder(new Color(45, 0, 95), 2, true));
+        panelSolicitud.setSize(480, 190);
+        panelSolicitud.setVisible(false);
+
+        lblSolicitudTexto.setBounds(20, 32, 440, 44);
+        lblSolicitudTexto.setForeground(Color.WHITE);
+        lblSolicitudTexto.setFont(new Font("SansSerif", Font.PLAIN, 22));
+
+        btnAceptarSolicitud.setBounds(95, 112, 130, 38);
+        btnAceptarSolicitud.setBackground(new Color(18, 155, 35));
+        btnAceptarSolicitud.setForeground(Color.WHITE);
+        btnAceptarSolicitud.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btnAceptarSolicitud.setFocusPainted(false);
+
+        btnRechazarSolicitud.setBounds(255, 112, 130, 38);
+        btnRechazarSolicitud.setBackground(new Color(145, 0, 0));
+        btnRechazarSolicitud.setForeground(Color.WHITE);
+        btnRechazarSolicitud.setFont(new Font("SansSerif", Font.BOLD, 15));
+        btnRechazarSolicitud.setFocusPainted(false);
+
+        btnAceptarSolicitud.addActionListener(e -> responderSolicitudActual(true));
+        btnRechazarSolicitud.addActionListener(e -> responderSolicitudActual(false));
+
+        panelSolicitud.add(lblSolicitudTexto);
+        panelSolicitud.add(btnAceptarSolicitud);
+        panelSolicitud.add(btnRechazarSolicitud);
+    }
+
+    private int cantidadJugadoresConectados() {
+        List<JugadorDTO> actuales = modelo.getJugadores();
+        return actuales == null ? 0 : actuales.size();
+    }
+
+    private boolean tieneMinimoJugadores() {
+        return cantidadJugadoresConectados() >= MIN_JUGADORES;
+    }
+
+    private boolean debeMostrarBotonListo() {
+        int total = cantidadJugadoresConectados();
+        return modelo.getEstadoConexion() != EstadoConexion.EN_PARTIDA
+                && total >= MIN_JUGADORES
+                && total < MAX_JUGADORES
+                && modelo.getIdJugadorLocal() != null;
+    }
+
+    private void alternarListoJugadorLocal() {
+        Long idLocal = modelo.getIdJugadorLocal();
+        if (idLocal == null || !tieneMinimoJugadores()) {
+            return;
+        }
+        boolean estabaListo = jugadoresListosLocalmente.contains(idLocal);
+        if (estabaListo) {
+            jugadoresListosLocalmente.remove(idLocal);
+        } else {
+            jugadoresListosLocalmente.add(idLocal);
+        }
+        if (!estabaListo && controlConexion != null && modelo.esAnfitrion()) {
+            controlConexion.iniciarPartida();
+        }
+        if (panelTablero != null) {
+            panelTablero.repaint();
+        }
+    }
+
+    private void iniciarCuentaRegresiva() {
+        if (!tieneMinimoJugadores()) {
+            segundosCuentaRegresiva = 0;
+            return;
+        }
+        if (timerCuentaRegresiva != null && timerCuentaRegresiva.isRunning()) {
+            timerCuentaRegresiva.stop();
+        }
+        segundosCuentaRegresiva = 3;
+        if (panelTablero != null) {
+            panelTablero.repaint();
+        }
+
+        timerCuentaRegresiva = new Timer(1000, e -> {
+            segundosCuentaRegresiva--;
+            if (segundosCuentaRegresiva <= 0) {
+                segundosCuentaRegresiva = 0;
+                timerCuentaRegresiva.stop();
+                JugadorDTO activo = obtenerJugadorActual();
+                if (activo != null && activo.getNombre() != null) {
+                    lblMensaje.setText("¡Comienza el juego! Turno de " + activo.getNombre());
+                }
+            }
+            if (panelTablero != null) {
+                panelTablero.repaint();
+            }
+        });
+        timerCuentaRegresiva.start();
+    }
+
+    private void responderSolicitudActual(boolean aceptada) {
+        List<SolicitudEntrante> solicitudes = modelo.getSolicitudesEntrantes();
+        if (solicitudes == null || solicitudes.isEmpty()) {
+            refrescarPanelSolicitud();
+            return;
+        }
+        SolicitudEntrante actual = solicitudes.get(0);
+        if (actual == null) {
+            refrescarPanelSolicitud();
+            return;
+        }
+        if (controlConexion == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "No se ha asignado IControlConexion a VistaJuego.",
+                    "Error de conexión",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+        btnAceptarSolicitud.setEnabled(false);
+        btnRechazarSolicitud.setEnabled(false);
+        try {
+            controlConexion.responderSolicitud(actual.getIdSolicitud(), aceptada);
+        } finally {
+            btnAceptarSolicitud.setEnabled(true);
+            btnRechazarSolicitud.setEnabled(true);
+            refrescarPanelSolicitud();
+        }
+    }
+
+    private void refrescarPanelSolicitud() {
+        if (panelTablero == null) {
+            return;
+        }
+        List<SolicitudEntrante> solicitudes = modelo.getSolicitudesEntrantes();
+        if (solicitudes == null || solicitudes.isEmpty()) {
+            panelSolicitud.setVisible(false);
+            return;
+        }
+        SolicitudEntrante actual = solicitudes.get(0);
+        String nombre = (actual != null && actual.getNombreJugador() != null && !actual.getNombreJugador().isBlank())
+                ? actual.getNombreJugador()
+                : "Jugador";
+        lblSolicitudTexto.setText("<html><center>El jugador <b>" + nombre + "</b> desea unirse</center></html>");
+
+        int w = panelTablero.getWidth() > 0 ? panelTablero.getWidth() : 1220;
+        int h = panelTablero.getHeight() > 0 ? panelTablero.getHeight() : 750;
+        panelSolicitud.setLocation((w - panelSolicitud.getWidth()) / 2, (h - panelSolicitud.getHeight()) / 2);
+        panelSolicitud.setVisible(true);
+        panelTablero.setComponentZOrder(panelSolicitud, 0);
+        panelTablero.repaint();
+    }
+
+    @Override
+    public void setVisible(boolean b) {
+        if (b) {
+            for (Frame frame : Frame.getFrames()) {
+                if (frame != this && frame.isDisplayable() && frame.isVisible()) {
+                    frame.setVisible(false);
+                }
+            }
+        }
+        super.setVisible(b);
+    }
+
+    @Override
+    public void dispose() {
         modelo.eliminarObserver(this);
-        if (panelTablero != null) panelTablero.timerAnimacion.stop();
+        if (timerCuentaRegresiva != null) {
+            timerCuentaRegresiva.stop();
+        }
+        if (panelTablero != null) {
+            panelTablero.timerAnimacion.stop();
+        }
         super.dispose();
+    }
+
+    private void sincronizarOrdenLlegada() {
+        List<JugadorDTO> actuales = modelo.getJugadores();
+        if (actuales == null) {
+            return;
+        }
+        Set<Long> idsPresentes = new HashSet<>();
+        for (JugadorDTO j : actuales) {
+            if (j != null && j.getIdJugador() != null) {
+                idsPresentes.add(j.getIdJugador());
+            }
+        }
+        ordenLlegada.removeIf(j -> j == null || j.getIdJugador() == null || !idsPresentes.contains(j.getIdJugador()));
+        jugadoresListosLocalmente.retainAll(idsPresentes);
+
+        for (JugadorDTO j : actuales) {
+            if (j == null || j.getIdJugador() == null) {
+                continue;
+            }
+            boolean existe = false;
+            for (int i = 0; i < ordenLlegada.size(); i++) {
+                if (Objects.equals(ordenLlegada.get(i).getIdJugador(), j.getIdJugador())) {
+                    ordenLlegada.set(i, j);
+                    existe = true;
+                    break;
+                }
+            }
+            if (!existe && ordenLlegada.size() < MAX_JUGADORES) {
+                ordenLlegada.add(j);
+            }
+        }
+    }
+
+    private Point obtenerPosicionPorColor(ColorJugador color, int w, int h) {
+        if (color == null) {
+            return new Point(135, 110);
+        }
+        switch (color) {
+            case AMARILLO:
+                return new Point(135, 110);
+            case AZUL:
+                return new Point(w - 215, 110);
+            case VERDE:
+                return new Point(135, h - 220);
+            case ROJO:
+                return new Point(w - 215, h - 220);
+            default:
+                return new Point(135, 110);
+        }
     }
 
     private JugadorDTO obtenerJugadorActual() {
@@ -77,33 +328,68 @@ public class VistaJuego extends JFrame implements IObservador {
     }
 
     private boolean puedeTirar() {
-        return !solicitudPendiente && !modelo.isPartidaFinalizada()
-                && modelo.getIdJugadorLocal() != null && modelo.esMiTurno()
+        return segundosCuentaRegresiva <= 0
+                && tieneMinimoJugadores()
+                && !solicitudPendiente
+                && !modelo.isPartidaFinalizada()
+                && modelo.getEstadoConexion() == EstadoConexion.EN_PARTIDA
+                && modelo.getIdJugadorLocal() != null
+                && modelo.esMiTurno()
                 && modelo.getFichasMovibles().isEmpty();
     }
 
-    @Override public void actualizar(TipoActualizacionModelo tipo) {
+    @Override
+    public void actualizar(TipoActualizacionModelo tipo) {
         if (!SwingUtilities.isEventDispatchThread()) {
             SwingUtilities.invokeLater(() -> actualizar(tipo));
             return;
         }
+        sincronizarOrdenLlegada();
+        refrescarPanelSolicitud();
+
         JugadorDTO activo = obtenerJugadorActual();
         lblTurno.setText("Turno: " + (activo == null ? "-" : activo.getNombre()));
-        switch (tipo) {
-            case PARTIDA_INICIADA, TURNO_CAMBIADO -> lblMensaje.setText(modelo.esMiTurno() ? "Lanza el dado." : "Esperando al jugador en turno.");
-            case DADO_LANZADO -> lblMensaje.setText("Dado: " + modelo.getResultadoDado() + (modelo.getFichasMovibles().isEmpty() ? ". Sin fichas disponibles." : ". Selecciona una ficha."));
-            case FICHA_INCORPORADA -> lblMensaje.setText(modelo.getUltimaIncorporacion() != null && modelo.getUltimaIncorporacion().huboCaptura() ? "¡Captura en la salida!" : "Ficha incorporada.");
-            case FICHA_MOVIDA -> {
-                var m = modelo.getUltimoMovimiento();
-                lblMensaje.setText(m == null ? "Ficha movida." : m.isBonoPendiente() ? "Bono de " + m.getValorBono() + " casillas." : m.isBonoPerdido() ? "Bono perdido." : m.isHuboCaptura() ? "¡Captura!" : "Ficha movida.");
+
+        if (!tieneMinimoJugadores()) {
+            segundosCuentaRegresiva = 0;
+            if (timerCuentaRegresiva != null) {
+                timerCuentaRegresiva.stop();
             }
-            case PENALIZACION -> lblMensaje.setText("¡Penalización por tres seises!");
-            case LANZAMIENTO_RECHAZADO, MOVIMIENTO_RECHAZADO, INCORPORACION_RECHAZADA -> lblMensaje.setText(modelo.getUltimoError());
-            case PARTIDA_FINALIZADA -> lblMensaje.setText("¡Partida finalizada!");
-            default -> { return; }
+            lblMensaje.setText("Se requieren mínimo 2 jugadores para iniciar.");
+        } else if (tipo != null) {
+            switch (tipo) {
+                case SALA_ACTUALIZADA -> {
+                    int total = cantidadJugadoresConectados();
+                    lblMensaje.setText(total < MAX_JUGADORES
+                            ? "Jugadores: " + total + "/" + MAX_JUGADORES + ". Marca Listo para iniciar."
+                            : "Sala completa (4/4). Iniciando partida...");
+                }
+                case PARTIDA_INICIADA -> {
+                    lblMensaje.setText("Orden asignado. Iniciando partida...");
+                    iniciarCuentaRegresiva();
+                }
+                case TURNO_CAMBIADO -> lblMensaje.setText(modelo.esMiTurno() ? "Lanza el dado." : "Esperando al jugador en turno.");
+                case DADO_LANZADO -> lblMensaje.setText("Dado: " + modelo.getResultadoDado() + (modelo.getFichasMovibles().isEmpty() ? ". Sin fichas disponibles." : ". Selecciona una ficha."));
+                case FICHA_INCORPORADA -> lblMensaje.setText(modelo.getUltimaIncorporacion() != null && modelo.getUltimaIncorporacion().huboCaptura() ? "¡Captura en la salida!" : "Ficha incorporada.");
+                case FICHA_MOVIDA -> {
+                    var m = modelo.getUltimoMovimiento();
+                    lblMensaje.setText(m == null ? "Ficha movida." : m.isBonoPendiente() ? "Bono de " + m.getValorBono() + " casillas." : m.isBonoPerdido() ? "Bono perdido." : m.isHuboCaptura() ? "¡Captura!" : "Ficha movida.");
+                }
+                case PENALIZACION -> lblMensaje.setText("¡Penalización por tres seises!");
+                case LANZAMIENTO_RECHAZADO, MOVIMIENTO_RECHAZADO, INCORPORACION_RECHAZADA -> lblMensaje.setText(modelo.getUltimoError());
+                case PARTIDA_FINALIZADA -> lblMensaje.setText("¡Partida finalizada!");
+                default -> {
+                    panelTablero.repaint();
+                    return;
+                }
+            }
         }
         solicitudPendiente = false;
-        mostrarSeleccionFichas = !modelo.isPartidaFinalizada() && modelo.esMiTurno() && !modelo.getFichasMovibles().isEmpty();
+        mostrarSeleccionFichas = segundosCuentaRegresiva <= 0
+                && tieneMinimoJugadores()
+                && !modelo.isPartidaFinalizada()
+                && modelo.esMiTurno()
+                && !modelo.getFichasMovibles().isEmpty();
         panelTablero.iniciarAnimacionMovimiento(tipo == TipoActualizacionModelo.FICHA_MOVIDA ? modelo.getUltimoMovimiento() : null);
         if (tipo == TipoActualizacionModelo.PARTIDA_FINALIZADA) {
             var resultado = modelo.getResultadoFinalPartida();
@@ -116,7 +402,6 @@ public class VistaJuego extends JFrame implements IObservador {
     }
 
     private ImageIcon obtenerImagenAvatar(String avatar) {
-
         String avatarValido = CatalogoAvatares.esValido(avatar) ? avatar : CatalogoAvatares.obtenerAvatarPorDefecto();
         return imagenesAvatares.computeIfAbsent(
                 avatarValido,
@@ -154,6 +439,8 @@ public class VistaJuego extends JFrame implements IObservador {
             setLayout(null);
             construirGeometriaTablero();
             configurarTimerAnimacion();
+            inicializarPanelSolicitud();
+            add(panelSolicitud);
 
             addMouseListener(new MouseAdapter() {
                 @Override
@@ -216,7 +503,21 @@ public class VistaJuego extends JFrame implements IObservador {
         }
 
         private void manejarClicPantalla(Point p) {
-            if (solicitudPendiente || modelo.isPartidaFinalizada() || !modelo.esMiTurno() || timerAnimacion.isRunning()) return;
+            if (panelSolicitud.isVisible() && panelSolicitud.getBounds().contains(p)) {
+                return;
+            }
+            if (boundsBotonListo != null && boundsBotonListo.contains(p)) {
+                alternarListoJugadorLocal();
+                return;
+            }
+            if (segundosCuentaRegresiva > 0
+                    || !tieneMinimoJugadores()
+                    || solicitudPendiente
+                    || modelo.isPartidaFinalizada()
+                    || !modelo.esMiTurno()
+                    || timerAnimacion.isRunning()) {
+                return;
+            }
             if (boundsDado != null && boundsDado.contains(p)) {
                 if (puedeTirar()) {
                     solicitudPendiente = true;
@@ -424,6 +725,41 @@ public class VistaJuego extends JFrame implements IObservador {
             dibujarJugadoresLaterales(g2, w, h);
             dibujarDadoYEstado(g2, w, h);
             dibujarFichas(g2);
+
+            if (segundosCuentaRegresiva > 0 && tieneMinimoJugadores()) {
+                dibujarOverlayCuentaRegresiva(g2, boardX, boardY, boardSize);
+            }
+        }
+
+        private void dibujarOverlayCuentaRegresiva(Graphics2D g2, int boardX, int boardY, int boardSize) {
+            int cx = boardX + boardSize / 2;
+            int cy = boardY + boardSize / 2;
+
+            g2.setColor(new Color(10, 22, 45, 175));
+            g2.fillRoundRect(cx - 145, cy - 110, 290, 220, 32, 32);
+
+            g2.setColor(new Color(255, 215, 0));
+            g2.setStroke(new BasicStroke(3.5f));
+            g2.drawRoundRect(cx - 145, cy - 110, 290, 220, 32, 32);
+            g2.setStroke(new BasicStroke(1f));
+
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("SansSerif", Font.BOLD, 18));
+            String titulo = "INICIANDO PARTIDA";
+            FontMetrics fmTit = g2.getFontMetrics();
+            g2.drawString(titulo, cx - fmTit.stringWidth(titulo) / 2, cy - 58);
+
+            g2.setColor(new Color(72, 229, 154));
+            g2.setFont(new Font("SansSerif", Font.BOLD, 88));
+            String num = String.valueOf(segundosCuentaRegresiva);
+            FontMetrics fmNum = g2.getFontMetrics();
+            g2.drawString(num, cx - fmNum.stringWidth(num) / 2, cy + 32);
+
+            g2.setColor(new Color(220, 230, 245));
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 14));
+            String sub = "¡Prepárate!";
+            FontMetrics fmSub = g2.getFontMetrics();
+            g2.drawString(sub, cx - fmSub.stringWidth(sub) / 2, cy + 78);
         }
 
         private void dibujarBaseEsquina(Graphics2D g2, int x, int y, int size, Color color) {
@@ -474,24 +810,45 @@ public class VistaJuego extends JFrame implements IObservador {
         }
 
         private void dibujarJugadoresLaterales(Graphics2D g2, int w, int h) {
-            Map<ColorJugador, JugadorDTO> jugadoresPorColor = new EnumMap<>(ColorJugador.class);
-            for (JugadorDTO jugador : modelo.getJugadores()) {
-                jugadoresPorColor.put(
-                        jugador.getColor(),
-                        jugador
-                );
+            boundsBotonListo = null;
+            sincronizarOrdenLlegada();
+            for (int slot = 0; slot < ordenLlegada.size() && slot < MAX_JUGADORES; slot++) {
+                JugadorDTO jug = ordenLlegada.get(slot);
+                Point pos = obtenerPosicionPorColor(jug.getColor(), w, h);
+                dibujarAvatarJugador(g2, pos.x, pos.y, jug, slot == 0);
+                if (debeMostrarBotonListo() && Objects.equals(jug.getIdJugador(), modelo.getIdJugadorLocal())) {
+                    dibujarBotonListo(g2, pos.x, pos.y, jug.getIdJugador());
+                }
             }
-            dibujarAvatarJugador(g2, 135, 110, jugadoresPorColor.get(ColorJugador.AMARILLO));
-            dibujarAvatarJugador(g2, w - 215, 110, jugadoresPorColor.get(ColorJugador.AZUL));
-            dibujarAvatarJugador(g2, w - 215, h - 220, jugadoresPorColor.get(ColorJugador.ROJO));
-            dibujarAvatarJugador(g2, 135, h - 220, jugadoresPorColor.get(ColorJugador.VERDE));
         }
 
-        private void dibujarAvatarJugador(Graphics2D g2, int x, int y, JugadorDTO jugador) {
+        private void dibujarBotonListo(Graphics2D g2, int x, int y, Long idJugador) {
+            boolean listo = jugadoresListosLocalmente.contains(idJugador);
+            Rectangle btnRect = new Rectangle(x - 10, y + 112, 100, 26);
+            boundsBotonListo = btnRect;
+
+            g2.setColor(listo ? new Color(46, 160, 67) : new Color(230, 140, 0));
+            g2.fillRoundRect(btnRect.x, btnRect.y, btnRect.width, btnRect.height, 12, 12);
+            g2.setColor(Color.WHITE);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawRoundRect(btnRect.x, btnRect.y, btnRect.width, btnRect.height, 12, 12);
+            g2.setStroke(new BasicStroke(1f));
+
+            String texto = listo ? "LISTO ✓" : "MARCAR LISTO";
+            g2.setFont(new Font("SansSerif", Font.BOLD, 11));
+            FontMetrics fm = g2.getFontMetrics();
+            g2.drawString(texto,
+                    btnRect.x + (btnRect.width - fm.stringWidth(texto)) / 2,
+                    btnRect.y + 17);
+        }
+
+        private void dibujarAvatarJugador(Graphics2D g2, int x, int y, JugadorDTO jugador, boolean esAnfitrion) {
             if (jugador == null) {
                 return;
             }
-            boolean enTurno = Objects.equals(jugador.getIdJugador(), modelo.getIdJugadorActual());
+            boolean enTurno = segundosCuentaRegresiva <= 0
+                    && tieneMinimoJugadores()
+                    && Objects.equals(jugador.getIdJugador(), modelo.getIdJugadorActual());
             Graphics2D grafico = (Graphics2D) g2.create();
             try {
                 grafico.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -502,6 +859,13 @@ public class VistaJuego extends JFrame implements IObservador {
                     grafico.setColor(Color.YELLOW);
                     grafico.setStroke(new BasicStroke(3));
                     grafico.drawRoundRect(x - 15, y - 15, 110, 130, 20, 20);
+                }
+                if (esAnfitrion) {
+                    grafico.setColor(new Color(255, 230, 100));
+                    grafico.setFont(new Font("SansSerif", Font.BOLD, 11));
+                    String tag = "ANFITRIÓN";
+                    FontMetrics fmTag = grafico.getFontMetrics();
+                    grafico.drawString(tag, x + 40 - fmTag.stringWidth(tag) / 2, y - 6);
                 }
                 grafico.setColor(obtenerColorAwt(jugador.getColor()));
                 grafico.fillOval(x - 3, y - 3, 86, 86);
@@ -527,34 +891,45 @@ public class VistaJuego extends JFrame implements IObservador {
         }
 
         private void dibujarDadoYEstado(Graphics2D g2, int w, int h) {
-            ColorJugador colorTurno = ColorJugador.AMARILLO;
-            boolean debeTirarDado = false;
-            boolean esPrimerTiroTurno = true;
+            g2.setColor(new Color(0, 0, 0, 140));
+            g2.fillRoundRect(280, 702, 660, 34, 12, 12);
+            g2.setColor(Color.WHITE);
+            g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+            g2.drawString(lblTurno.getText() + "  |  " + lblMensaje.getText(), 295, 724);
+
+            if (!tieneMinimoJugadores() || segundosCuentaRegresiva > 0 || modelo.getEstadoConexion() != EstadoConexion.EN_PARTIDA) {
+                boundsDado = null;
+                return;
+            }
 
             JugadorDTO activo = obtenerJugadorActual();
-            if (activo != null) colorTurno = activo.getColor();
-            debeTirarDado = puedeTirar();
-            esPrimerTiroTurno = !Objects.equals(modelo.getIdJugadorActual(), modelo.getIdJugadorUltimoLanzamiento());
+            ColorJugador colorTurno = (activo != null && activo.getColor() != null) ? activo.getColor() : ColorJugador.AMARILLO;
+            boolean debeTirarDado = puedeTirar();
+            boolean esPrimerTiroTurno = !Objects.equals(modelo.getIdJugadorActual(), modelo.getIdJugadorUltimoLanzamiento());
 
-            int dadoX = 35;
-            int dadoY = 105;
+            int dadoX;
+            int dadoY;
             switch (colorTurno) {
-                case AMARILLO:
-                    dadoX = 35;
-                    dadoY = 105;
-                    break;
-                case AZUL:
+                case AZUL -> {
                     dadoX = w - 110;
                     dadoY = 105;
-                    break;
-                case ROJO:
-                    dadoX = w - 110;
-                    dadoY = h - 225;
-                    break;
-                case VERDE:
+                }
+                case VERDE -> {
                     dadoX = 35;
                     dadoY = h - 225;
-                    break;
+                }
+                case ROJO -> {
+                    dadoX = w - 110;
+                    dadoY = h - 225;
+                }
+                case AMARILLO -> {
+                    dadoX = 35;
+                    dadoY = 105;
+                }
+                default -> {
+                    dadoX = 35;
+                    dadoY = 105;
+                }
             }
 
             int tam = 72;
@@ -586,10 +961,12 @@ public class VistaJuego extends JFrame implements IObservador {
             g2.drawRoundRect(dadoX, dadoY, tam, tam, 18, 18);
             g2.setStroke(new BasicStroke(1f));
 
-            if (debeTirarDado && esPrimerTiroTurno) {
-                dibujarSimboloTirar(g2, dadoX, dadoY, tam);
+            if (esPrimerTiroTurno) {
+                if (debeTirarDado) {
+                    dibujarSimboloTirar(g2, dadoX, dadoY, tam);
+                }
             } else {
-                int valor = (modelo != null) ? modelo.getResultadoDado() : 5;
+                int valor = (modelo != null) ? modelo.getResultadoDado() : 1;
                 dibujarPuntosDado(g2, dadoX, dadoY, tam, valor);
             }
 
@@ -598,12 +975,6 @@ public class VistaJuego extends JFrame implements IObservador {
             String textoDado = debeTirarDado ? "TIRAR" : "DADO";
             FontMetrics fmTxt = g2.getFontMetrics();
             g2.drawString(textoDado, dadoX + (tam - fmTxt.stringWidth(textoDado)) / 2, dadoY + tam + 17);
-
-            g2.setColor(new Color(0, 0, 0, 140));
-            g2.fillRoundRect(280, 702, 660, 34, 12, 12);
-            g2.setColor(Color.WHITE);
-            g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-            g2.drawString(lblTurno.getText() + "  |  " + lblMensaje.getText(), 295, 724);
         }
 
         private void dibujarSimboloTirar(Graphics2D g2, int x, int y, int tam) {
@@ -636,42 +1007,38 @@ public class VistaJuego extends JFrame implements IObservador {
 
             List<Point> puntos = new ArrayList<>();
             switch (valor) {
-                case 1:
-                    puntos.add(new Point(x + c, y + c));
-                    break;
-                case 2:
+                case 1 -> puntos.add(new Point(x + c, y + c));
+                case 2 -> {
                     puntos.add(new Point(x + izq, y + arr));
                     puntos.add(new Point(x + der, y + abj));
-                    break;
-                case 3:
+                }
+                case 3 -> {
                     puntos.add(new Point(x + izq, y + arr));
                     puntos.add(new Point(x + c, y + c));
                     puntos.add(new Point(x + der, y + abj));
-                    break;
-                case 4:
+                }
+                case 4 -> {
                     puntos.add(new Point(x + izq, y + arr));
                     puntos.add(new Point(x + der, y + arr));
                     puntos.add(new Point(x + izq, y + abj));
                     puntos.add(new Point(x + der, y + abj));
-                    break;
-                case 5:
+                }
+                case 5 -> {
                     puntos.add(new Point(x + izq, y + arr));
                     puntos.add(new Point(x + der, y + arr));
                     puntos.add(new Point(x + c, y + c));
                     puntos.add(new Point(x + izq, y + abj));
                     puntos.add(new Point(x + der, y + abj));
-                    break;
-                case 6:
+                }
+                case 6 -> {
                     puntos.add(new Point(x + izq, y + arr));
                     puntos.add(new Point(x + der, y + arr));
                     puntos.add(new Point(x + izq, y + c));
                     puntos.add(new Point(x + der, y + c));
                     puntos.add(new Point(x + izq, y + abj));
                     puntos.add(new Point(x + der, y + abj));
-                    break;
-                default:
-                    puntos.add(new Point(x + c, y + c));
-                    break;
+                }
+                default -> puntos.add(new Point(x + c, y + c));
             }
 
             for (Point pt : puntos) {

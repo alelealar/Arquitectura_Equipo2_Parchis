@@ -35,4 +35,5 @@ public interface IMediadorServidor {
 
     UsuarioConfiguradoDTO configurarUsuario(SolicitudConfigurarUsuarioDTO solicitud, Long idJugador);
 
+    ResultadoInicio consumirInicioAutomatico();
 }

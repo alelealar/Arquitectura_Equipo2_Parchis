@@ -37,10 +37,8 @@ public class MediadorServidor implements IMediadorServidor {
     private IGestorFichas gestorFichas;
     private IGestorTablero gestorTablero;
 
-
     // Constructor para el servidor de pruebas.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, Map<Long, Partida> partidas) {
-
         this.gestorTurno = Objects.requireNonNull(gestorTurno);
         this.gestorDado = Objects.requireNonNull(gestorDado);
         this.partidas = Objects.requireNonNull(partidas);
@@ -48,19 +46,17 @@ public class MediadorServidor implements IMediadorServidor {
 
     // Constructor para el servidor que abre una sala.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado,
-            IGestorSala gestorSala,
-            Map<Long, Partida> partidas) {
-
+                            IGestorSala gestorSala,
+                            Map<Long, Partida> partidas) {
         this(gestorTurno, gestorDado, partidas);
         this.gestorSala = Objects.requireNonNull(gestorSala);
     }
 
     // Constructor completo.
     public MediadorServidor(IGestorTurno gestorTurno, IGestorDado gestorDado, IGestorFichas gestorFichas,
-            IGestorTablero gestorTablero, IGestorConfigurarUsuario gestorConfiguracionUsuario,
-            IGestorSala gestorSala,
-            Map<Long, Partida> partidas) {
-
+                            IGestorTablero gestorTablero, IGestorConfigurarUsuario gestorConfiguracionUsuario,
+                            IGestorSala gestorSala,
+                            Map<Long, Partida> partidas) {
         this(gestorTurno, gestorDado, partidas);
         this.gestorFichas = Objects.requireNonNull(gestorFichas);
         this.gestorTablero = Objects.requireNonNull(gestorTablero);
@@ -123,6 +119,14 @@ public class MediadorServidor implements IMediadorServidor {
     @Override
     public ResultadoInicio iniciarPartida(long idConexionAnfitrion) {
         return sala().iniciarPartida(idConexionAnfitrion);
+    }
+
+    @Override
+    public ResultadoInicio consumirInicioAutomatico() {
+        if (gestorSala instanceof GestorSala salaConcreta) {
+            return salaConcreta.consumirInicioAutomatico();
+        }
+        return null;
     }
 
     @Override
@@ -251,7 +255,7 @@ public class MediadorServidor implements IMediadorServidor {
                 List<EntradaRankingDTO> ranking = partida.getMarcador().entrySet().stream()
                         .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
                         .map(entry -> {
-                            com.eq2.parchis.servidor.dominio.Jugador j = entry.getKey();
+                            Jugador j = entry.getKey();
                             String colorStr = j.getColor() != null ? j.getColor().name() : "";
                             return new EntradaRankingDTO(j.getIdJugador(), j.getNombre(), colorStr, entry.getValue(), 0);
                         })
@@ -301,9 +305,6 @@ public class MediadorServidor implements IMediadorServidor {
         }
     }
 
-    //METODOS PRIVADOS AUXILIARES
-
-    // Falla si el mediador se creó sin los gestores de fichas.
     private IGestorFichas fichas() {
         if (gestorFichas == null) {
             throw new IllegalStateException("El servidor no tiene gestor de fichas configurado.");
@@ -318,7 +319,6 @@ public class MediadorServidor implements IMediadorServidor {
         return gestorTablero;
     }
 
-    // Falla si el servidor arrancó sin sala (ServidorPruebaDado).
     private IGestorSala sala() {
         if (gestorSala == null) {
             throw new IllegalStateException("El servidor no tiene sala configurada.");
@@ -326,9 +326,6 @@ public class MediadorServidor implements IMediadorServidor {
         return gestorSala;
     }
 
-    /**
-     * Convierte una ficha del dominio en un DTO.
-     */
     private FichaDTO convertirFichaDTO(Ficha ficha) {
         Integer numeroCasilla = null;
         if (ficha.getCasillaActual() != null) {
