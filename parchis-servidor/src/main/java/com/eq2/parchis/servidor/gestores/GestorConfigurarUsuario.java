@@ -13,31 +13,26 @@ import com.eq2.parchis.servidor.dominio.Partida;
 import java.util.Objects;
 
 /**
- * Administra la configuración del color y avatar
- * de los jugadores.
- *
+ * Administra la configuración del color personalizado
+ * y avatar de los jugadores.
  */
 public class GestorConfigurarUsuario implements IGestorConfigurarUsuario {
 
     @Override
     public UsuarioConfiguradoDTO configurarUsuario(Partida partida, Jugador jugador, SolicitudConfigurarUsuarioDTO solicitud) {
-
         validarPartida(partida, solicitud);
         validarJugador(partida, jugador);
         validarColor(partida, jugador, solicitud.getColor());
-        validarAvatar(solicitud.getAvatar());
-
-        // Aplicar cambios después de todas las validaciones.
-        jugador.setColor(solicitud.getColor());
+        validarAvatar(partida, jugador, solicitud.getAvatar());
+        jugador.setColorPersonalizado(solicitud.getColor());
         jugador.setAvatar(solicitud.getAvatar());
-
         JugadorDTO jugadorDTO = new JugadorDTO(
                 jugador.getIdJugador(),
                 jugador.getNombre(),
                 jugador.getColor(),
-                jugador.getAvatar()
+                jugador.getAvatar(),
+                jugador.getColorPersonalizado()
         );
-
         return new UsuarioConfiguradoDTO(partida.getIdPartida(), jugadorDTO);
     }
 
@@ -48,9 +43,11 @@ public class GestorConfigurarUsuario implements IGestorConfigurarUsuario {
         if (partida == null) {
             throw new IllegalArgumentException("La partida no existe.");
         }
+
         if (solicitud == null) {
             throw new IllegalArgumentException("La solicitud es obligatoria.");
         }
+
         if (!Objects.equals(partida.getIdPartida(), solicitud.getIdPartida())) {
             throw new IllegalArgumentException("La solicitud corresponde a otra partida.");
         }
@@ -72,25 +69,37 @@ public class GestorConfigurarUsuario implements IGestorConfigurarUsuario {
     }
 
     /**
-     * Valida que el color sea válido y esté disponible.
+     * Valida que el color personalizado exista
+     * y no esté ocupado por otro jugador.
      */
     private void validarColor(Partida partida, Jugador jugador, ColorJugador color) {
-        if (!CatalogoColores.esColorTablero(color)) {
+        if (!CatalogoColores.esColorPersonalizable(color)) {
             throw new IllegalArgumentException("El color seleccionado no es válido.");
         }
-        boolean colorOcupado = partida.getJugadores().stream().anyMatch(otro ->
-                !Objects.equals(otro.getIdJugador(), jugador.getIdJugador()) && otro.getColor() == color);
+        boolean colorOcupado = partida.getJugadores()
+                .stream()
+                .anyMatch(otro -> !Objects.equals(otro.getIdJugador(), jugador.getIdJugador()) && otro.getColorPersonalizado() == color);
+
         if (colorOcupado) {
             throw new IllegalStateException("El color seleccionado ya está ocupado.");
         }
     }
 
     /**
-     * Valida que el avatar pertenezca al catálogo.
+     * Valida que el avatar exista y no esté
+     * ocupado por otro jugador.
      */
-    private void validarAvatar(String avatar) {
+    private void validarAvatar(Partida partida, Jugador jugador, String avatar) {
         if (!CatalogoAvatares.esValido(avatar)) {
             throw new IllegalArgumentException("El avatar seleccionado no es válido.");
+        }
+
+        boolean avatarOcupado = partida.getJugadores()
+                .stream()
+                .anyMatch(otro -> !Objects.equals(otro.getIdJugador(), jugador.getIdJugador()) && Objects.equals(otro.getAvatar(), avatar));
+
+        if (avatarOcupado) {
+            throw new IllegalStateException("El avatar seleccionado ya está ocupado.");
         }
     }
 }

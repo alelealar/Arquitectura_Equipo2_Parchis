@@ -2,6 +2,7 @@ package com.eq2.parchis.cliente.vista;
 
 import com.eq2.parchis.cliente.control.IControlConexion;
 import com.eq2.parchis.cliente.control.IControlPartida;
+import com.eq2.parchis.cliente.control.IControlConfigurarUsuario;
 import com.eq2.parchis.cliente.modelo.EstadoConexion;
 import com.eq2.parchis.cliente.modelo.IModeloCliente;
 import com.eq2.parchis.cliente.modelo.IObservador;
@@ -48,6 +49,10 @@ public class VistaJuego extends JFrame implements IObservador {
     private Timer timerCuentaRegresiva;
     private final Map<String, ImageIcon> imagenesAvatares = new HashMap<>();
 
+    private IControlConfigurarUsuario controlConfigurarUsuario;
+    private VistaConfiguracionUsuario vistaConfiguracionUsuario;
+    private Rectangle boundsAvatarLocal;
+
     public VistaJuego(IControlPartida controlador, IModeloCliente modelo) {
         this(controlador, modelo, null);
     }
@@ -71,9 +76,13 @@ public class VistaJuego extends JFrame implements IObservador {
 
     private void inicializarPaletaPorDefecto() {
         paletaVisual.put(ColorJugador.ROJO, new Color(192, 18, 18));
-        paletaVisual.put(ColorJugador.AMARILLO, new Color(214, 206, 0));
         paletaVisual.put(ColorJugador.AZUL, new Color(46, 98, 179));
+        paletaVisual.put(ColorJugador.AMARILLO, new Color(214, 206, 0));
         paletaVisual.put(ColorJugador.VERDE, new Color(78, 138, 36));
+        paletaVisual.put(ColorJugador.NARANJA, new Color(249, 115, 22));
+        paletaVisual.put(ColorJugador.MENTA, new Color(45, 190, 150));
+        paletaVisual.put(ColorJugador.MORADO, new Color(147, 51, 234));
+        paletaVisual.put(ColorJugador.ROSA, new Color(236, 72, 153));
     }
 
     public void cambiarColorVisualJugador(ColorJugador colorLogico, Color nuevoColorVisual) {
@@ -261,6 +270,10 @@ public class VistaJuego extends JFrame implements IObservador {
 
     @Override
     public void dispose() {
+        if (vistaConfiguracionUsuario != null) {
+            vistaConfiguracionUsuario.dispose();
+            vistaConfiguracionUsuario = null;
+        }
         modelo.eliminarObserver(this);
         if (timerCuentaRegresiva != null) {
             timerCuentaRegresiva.stop();
@@ -377,6 +390,11 @@ public class VistaJuego extends JFrame implements IObservador {
                 }
                 case PENALIZACION -> lblMensaje.setText("¡Penalización por tres seises!");
                 case LANZAMIENTO_RECHAZADO, MOVIMIENTO_RECHAZADO, INCORPORACION_RECHAZADA -> lblMensaje.setText(modelo.getUltimoError());
+                case USUARIO_CONFIGURADO, PREFERENCIAS_ACTUALIZADAS -> {
+                    panelTablero.repaint();
+                    return;
+                }
+
                 case PARTIDA_FINALIZADA -> lblMensaje.setText("¡Partida finalizada!");
                 default -> {
                     panelTablero.repaint();
@@ -421,6 +439,35 @@ public class VistaJuego extends JFrame implements IObservador {
         );
     }
 
+    public void setControlConfigurarUsuario(IControlConfigurarUsuario controlConfigurarUsuario) {
+        this.controlConfigurarUsuario = controlConfigurarUsuario;
+        if (panelTablero != null) {
+            panelTablero.repaint();
+        }
+    }
+
+    private boolean puedeConfigurarUsuario() {
+        return controlConfigurarUsuario != null && modelo.getJugadorLocal() != null
+                && modelo.getEstadoConexion() == EstadoConexion.EN_SALA;
+    }
+
+    private void abrirConfiguracionUsuario() {
+        if (!puedeConfigurarUsuario()) {
+            return;
+        }
+        if (vistaConfiguracionUsuario != null && vistaConfiguracionUsuario.isDisplayable()) {
+            vistaConfiguracionUsuario.toFront();
+            return;
+        }
+        vistaConfiguracionUsuario =
+                new VistaConfiguracionUsuario(
+                        this,
+                        controlConfigurarUsuario,
+                        modelo
+                );
+        vistaConfiguracionUsuario.setVisible(true);
+    }
+
     private class PanelTablero extends JPanel {
 
         private final Map<Integer, Rectangle2D> rectCasillas = new HashMap<>();
@@ -431,6 +478,7 @@ public class VistaJuego extends JFrame implements IObservador {
         private final Map<Long, Point2D.Double> posicionesVisuales = new HashMap<>();
         private final Map<Long, FichaDTO> ultimaFichaConocida = new HashMap<>();
         private final Map<Long, Queue<Point>> rutasPendientes = new HashMap<>();
+        private FichaMovidaDTO ultimoMovimientoAnimado;
         private Timer timerAnimacion;
 
         private final Color GRIS_SEGURO = new Color(202, 202, 202);
@@ -446,6 +494,16 @@ public class VistaJuego extends JFrame implements IObservador {
                 @Override
                 public void mouseClicked(MouseEvent e) {
                     manejarClicPantalla(e.getPoint());
+                }
+            });
+            addMouseMotionListener(new MouseMotionAdapter() {
+                @Override
+                public void mouseMoved(MouseEvent e) {
+                    boolean sobreAvatar = puedeConfigurarUsuario() && boundsAvatarLocal != null && boundsAvatarLocal.contains(e.getPoint());
+                    setCursor(Cursor.getPredefinedCursor(sobreAvatar
+                            ? Cursor.HAND_CURSOR
+                            : Cursor.DEFAULT_CURSOR
+                    ));
                 }
             });
         }
@@ -495,6 +553,12 @@ public class VistaJuego extends JFrame implements IObservador {
         }
 
         public void iniciarAnimacionMovimiento(FichaMovidaDTO movimiento) {
+            if (movimiento != null) {
+                if (movimiento == ultimoMovimientoAnimado) {
+                    return;
+                }
+                ultimoMovimientoAnimado = movimiento;
+            }
             recalcularDestinosFichas(movimiento);
             if (!timerAnimacion.isRunning()) {
                 timerAnimacion.start();
@@ -504,6 +568,10 @@ public class VistaJuego extends JFrame implements IObservador {
 
         private void manejarClicPantalla(Point p) {
             if (panelSolicitud.isVisible() && panelSolicitud.getBounds().contains(p)) {
+                return;
+            }
+            if (puedeConfigurarUsuario() && boundsAvatarLocal != null && boundsAvatarLocal.contains(p)) {
+                abrirConfiguracionUsuario();
                 return;
             }
             if (boundsBotonListo != null && boundsBotonListo.contains(p)) {
@@ -636,6 +704,15 @@ public class VistaJuego extends JFrame implements IObservador {
             puntosMeta.put(ColorJugador.AZUL, new Point(cx + 35, cy));
             puntosMeta.put(ColorJugador.ROJO, new Point(cx, cy + 35));
             puntosMeta.put(ColorJugador.VERDE, new Point(cx - 35, cy));
+        }
+
+        private ColorJugador obtenerColorPersonalizado(ColorJugador colorLogico) {
+            return modelo.getJugadores()
+                    .stream()
+                    .filter(jugador -> jugador.getColor() == colorLogico)
+                    .findFirst()
+                    .map(JugadorDTO::getColorPersonalizado)
+                    .orElse(colorLogico);
         }
 
         private List<Point> generarPuntosBase(int x, int y, int size) {
@@ -811,14 +888,41 @@ public class VistaJuego extends JFrame implements IObservador {
 
         private void dibujarJugadoresLaterales(Graphics2D g2, int w, int h) {
             boundsBotonListo = null;
+            boundsAvatarLocal = null;
             sincronizarOrdenLlegada();
             for (int slot = 0; slot < ordenLlegada.size() && slot < MAX_JUGADORES; slot++) {
                 JugadorDTO jug = ordenLlegada.get(slot);
                 Point pos = obtenerPosicionPorColor(jug.getColor(), w, h);
                 dibujarAvatarJugador(g2, pos.x, pos.y, jug, slot == 0);
-                if (debeMostrarBotonListo() && Objects.equals(jug.getIdJugador(), modelo.getIdJugadorLocal())) {
+                boolean esJugadorLocal = Objects.equals(jug.getIdJugador(), modelo.getIdJugadorLocal());
+                if (esJugadorLocal && puedeConfigurarUsuario()) {
+                    boundsAvatarLocal = new Rectangle(pos.x - 3, pos.y - 3, 94, 94);
+                    dibujarIconoEditar(g2, pos.x, pos.y);
+                }
+                if (debeMostrarBotonListo() && esJugadorLocal) {
                     dibujarBotonListo(g2, pos.x, pos.y, jug.getIdJugador());
                 }
+            }
+        }
+
+        private void dibujarIconoEditar(Graphics2D g2, int x, int y) {
+            Graphics2D g = (Graphics2D) g2.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                int iconoX = x + 63;
+                int iconoY = y + 63;
+                int tamano = 28;
+                g.setColor(new Color(124, 58, 237));
+                g.fillOval(iconoX, iconoY, tamano, tamano);
+                g.setColor(Color.WHITE);
+                g.setStroke(new BasicStroke(2));
+                g.drawOval(iconoX, iconoY, tamano, tamano);
+                g.setStroke(new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g.drawLine(iconoX + 9, iconoY + 19, iconoX + 19, iconoY + 9);
+                g.setStroke(new BasicStroke(1));
+                g.drawLine(iconoX + 7, iconoY + 21, iconoX + 11, iconoY + 20);
+            } finally {
+                g.dispose();
             }
         }
 
@@ -1091,39 +1195,88 @@ public class VistaJuego extends JFrame implements IObservador {
             return new Point((int) r.getCenterX(), (int) r.getCenterY());
         }
 
-        private void actualizarRutaCasillaPorCasilla(FichaDTO f, Point destinoFinal,
-                                                     FichaMovidaDTO movimiento) {
+        private void actualizarRutaCasillaPorCasilla(FichaDTO f, Point destinoFinal, FichaMovidaDTO movimiento) {
             Long id = f.getIdFicha();
             FichaDTO previo = ultimaFichaConocida.put(id, f);
-            if (previo == null) return;
+            if (previo == null) {
+                return;
+            }
+            if (movimiento != null
+                    && Objects.equals(movimiento.getIdFicha(), id)) {
+
+                System.out.println("===== ANIMACION =====");
+                System.out.println("Ficha: " + id);
+                System.out.println("Casilla anterior: "
+                        + previo.getNumeroCasilla());
+                System.out.println("Casilla destino: "
+                        + f.getNumeroCasilla());
+                System.out.println("Pasos anteriores: "
+                        + previo.getPasosDados());
+                System.out.println("Pasos actuales: "
+                        + f.getPasosDados());
+                System.out.println("Valor utilizado: "
+                        + movimiento.getValorUsado());
+                System.out.println("=====================");
+            }
             if (f.getEstado() == EstadoFicha.EN_BASE) {
                 rutasPendientes.remove(id);
                 return;
             }
-            if (movimiento == null || !Objects.equals(movimiento.getIdFicha(), id)) return;
-            if (previo.getEstado() != EstadoFicha.EN_TABLERO && previo.getEstado() != EstadoFicha.EN_PASILLO) return;
-            Queue<Point> cola = rutasPendientes.computeIfAbsent(id, k -> new ArrayDeque<>());
+            if (movimiento == null || !Objects.equals(movimiento.getIdFicha(), id)) {
+                return;
+            }
+            if (previo.getEstado() == f.getEstado()
+                    && previo.getPasosDados() == f.getPasosDados()
+                    && Objects.equals(
+                    previo.getNumeroCasilla(),
+                    f.getNumeroCasilla())) {
+                if (f.getEstado() != EstadoFicha.EN_PASILLO) {
+                    return;
+                }
+            }
+            if (previo.getEstado() != EstadoFicha.EN_TABLERO && previo.getEstado() != EstadoFicha.EN_PASILLO) {
+                return;
+            }
+            Queue<Point> cola = new ArrayDeque<>();
             int restantes = movimiento.getValorUsado();
             int paso = previo.getPasosDados();
             if (previo.getEstado() == EstadoFicha.EN_TABLERO) {
-                if (previo.getNumeroCasilla() == null) return;
+                if (previo.getNumeroCasilla() == null) {
+                    return;
+                }
                 int casilla = previo.getNumeroCasilla();
                 while (restantes > 0 && paso < 63) {
                     casilla = casilla % 68 + 1;
-                    cola.add(centroCasilla(casilla));
+                    Point centro = centroCasilla(casilla);
+                    if (centro != null) {
+                        cola.add(centro);
+                    }
                     paso++;
                     restantes--;
+                }
+                if (f.getEstado() == EstadoFicha.EN_TABLERO) {
+                    cola.add(destinoFinal);
+                    rutasPendientes.put(id, cola);
+                    return;
                 }
                 paso = 0;
             }
             int direccion = 1;
-            while (restantes-- > 0) {
-                if (paso == 8) direccion = -1;
-                if (paso == 0) direccion = 1;
+            while (restantes > 0) {
+                if (paso == 8) {
+                    direccion = -1;
+                } else if (paso == 0) {
+                    direccion = 1;
+                }
                 paso += direccion;
-                cola.add(centroPasillo(f.getColor(), paso));
+                Point centro = centroPasillo(f.getColor(), paso);
+                if (centro != null) {
+                    cola.add(centro);
+                }
+                restantes--;
             }
             cola.add(destinoFinal);
+            rutasPendientes.put(id, cola);
         }
 
         private void dibujarFichas(Graphics2D g2) {
@@ -1199,9 +1352,21 @@ public class VistaJuego extends JFrame implements IObservador {
             g2.drawOval(centro.x - radio, centro.y - radio, radio * 2, radio * 2);
         }
 
-        private Color obtenerColorAwt(ColorJugador color) {
-            if (color == null) return Color.GRAY;
-            return paletaVisual.getOrDefault(color, Color.GRAY);
+        private Color obtenerColorAwt(ColorJugador colorLogico) {
+            if (colorLogico == null) {
+                return Color.GRAY;
+            }
+            JugadorDTO jugador = modelo.getJugadores()
+                    .stream()
+                    .filter(j -> j.getColor() == colorLogico)
+                    .findFirst()
+                    .orElse(null);
+            if (jugador == null) {
+                return paletaVisual.getOrDefault(colorLogico, Color.GRAY);
+            }
+            ColorJugador colorVisual = modelo.obtenerColorVisual(jugador.getIdJugador());
+            if (colorVisual == null) {colorVisual = jugador.getColorPersonalizado();}
+            return paletaVisual.getOrDefault(colorVisual, Color.GRAY);
         }
     }
 }

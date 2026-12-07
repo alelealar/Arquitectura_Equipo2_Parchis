@@ -36,6 +36,11 @@ public class Jugador {
      */
     private List<Ficha> fichas = new ArrayList<>();
     /**
+     * Color personalizado que se mostrará en la interfaz
+     * gráfica para representar al jugador.
+     */
+    private ColorJugador colorPersonalizado;
+    /**
      * Constructor default
      */
     public Jugador() {}
@@ -51,6 +56,7 @@ public class Jugador {
         this.idJugador = idJugador;
         this.nombre = nombre;
         this.color = color;
+        this.colorPersonalizado = color;
         this.avatar = avatar;
     }
 
@@ -125,6 +131,22 @@ public class Jugador {
      */
     public List<Ficha> getFichas() {
         return fichas;
+    }
+
+    /**
+     * Obtiene el color personalizado del jugador.
+     *
+     * @return Color que se mostrará en la interfaz.
+     */
+    public ColorJugador getColorPersonalizado() {return colorPersonalizado != null ? colorPersonalizado : color;}
+
+    /**
+     * Asigna el color personalizado del jugador.
+     *
+     * @param colorPersonalizado Color seleccionado.
+     */
+    public void setColorPersonalizado(ColorJugador colorPersonalizado) {
+        this.colorPersonalizado = colorPersonalizado;
     }
 
     /**

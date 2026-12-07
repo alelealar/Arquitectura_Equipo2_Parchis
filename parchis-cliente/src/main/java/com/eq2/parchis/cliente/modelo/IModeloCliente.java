@@ -1,8 +1,10 @@
 package com.eq2.parchis.cliente.modelo;
 
 import com.eq2.parchis.comunes.dtos.*;
+import com.eq2.parchis.comunes.enums.ColorJugador;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Contrato del modelo del cliente.
@@ -83,4 +85,12 @@ public interface IModeloCliente {
     void registrarConfiguracionUsuarioRechazada(ConfiguracionUsuarioRechazadaDTO dto);
     UsuarioConfiguradoDTO getUltimoUsuarioConfigurado();
     String getErrorConfiguracionUsuario();
+
+    // Preferencias visuales del jugador local
+    void asignarPreferenciaVisual(Long idJugador, ColorJugador color);
+    void eliminarPreferenciaVisual(Long idJugador);
+    void limpiarPreferenciasVisuales();
+    Map<Long, ColorJugador> getPreferenciasVisuales();
+    ColorJugador obtenerColorVisual(Long idJugador);
+    boolean estaColorVisualOcupado(Long idJugador, ColorJugador color);
 }

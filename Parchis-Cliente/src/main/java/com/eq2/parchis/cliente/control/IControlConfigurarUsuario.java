@@ -13,4 +13,7 @@ public interface IControlConfigurarUsuario {
     void solicitarConfigurarUsuario(ColorJugador color, String avatar);
     void procesarUsuarioConfigurado(UsuarioConfiguradoDTO dto);
     void procesarConfiguracionUsuarioRechazada(ConfiguracionUsuarioRechazadaDTO dto);
+    void asignarPreferenciaVisual(Long idJugador, ColorJugador color);
+    void eliminarPreferenciaVisual(Long idJugador);
+    void limpiarPreferenciasVisuales();
 }

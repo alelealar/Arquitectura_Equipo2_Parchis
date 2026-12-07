@@ -16,16 +16,29 @@ public class JugadorDTO implements Serializable {
     private final String nombre;
     private final ColorJugador color;
     private final String avatar;
+    private final ColorJugador colorPersonalizado;
 
-    public JugadorDTO(Long idJugador, String nombre, ColorJugador color) {
-        this(idJugador, nombre, color, null);
+    public JugadorDTO(Long idJugador,
+                      String nombre,
+                      ColorJugador color) {
+
+        this(idJugador, nombre, color, null, color);
     }
 
-    public JugadorDTO(Long idJugador, String nombre, ColorJugador color, String avatar) {
+    public JugadorDTO(Long idJugador,
+                      String nombre,
+                      ColorJugador color,
+                      String avatar) {
+
+        this(idJugador, nombre, color, avatar, color);
+    }
+
+    public JugadorDTO(Long idJugador, String nombre, ColorJugador color, String avatar, ColorJugador colorPersonalizado) {
         this.idJugador = idJugador;
         this.nombre = nombre;
         this.color = color;
         this.avatar = avatar;
+        this.colorPersonalizado = colorPersonalizado;
     }
 
     public Long getIdJugador() {
@@ -42,6 +55,10 @@ public class JugadorDTO implements Serializable {
 
     public String getAvatar() {
         return avatar;
+    }
+
+    public ColorJugador getColorPersonalizado() {
+        return colorPersonalizado != null ? colorPersonalizado : color;
     }
 
     @Override

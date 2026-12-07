@@ -55,19 +55,20 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
                     14
             );
 
-    private final Map<String, JButton> botonesAvatares =
-            new HashMap<>();
+    private final Map<String, JButton> botonesAvatares = new HashMap<>();
+    private final Map<ColorJugador, JButton> botonesColores = new EnumMap<>(ColorJugador.class);
+    private final JComboBox<JugadorDTO> cmbJugadores = new JComboBox<>();
+    private final JLabel lblAvatarPreferencia = new JLabel();
+    private final JLabel lblNombrePreferencia = new JLabel();
+    private final JLabel lblColorPreferencia = new JLabel();
+    private final JLabel lblEstadoPreferencias = new JLabel(" ");
+    private final Map<ColorJugador, JButton> botonesPreferencias = new EnumMap<>(ColorJugador.class);
+    private final JButton btnEliminarPreferencia = Estilo.crearBoton("Eliminar preferencia", new Color(185, 28, 28), 13);
+    private final JButton btnRestablecerPreferencias = Estilo.crearBoton("Restablecer todas", new Color(71, 85, 105), 13);
+    private boolean actualizandoJugadores;
 
-    private final Map<ColorJugador, JButton> botonesColores =
-            new EnumMap<>(ColorJugador.class);
-
-    public VistaConfiguracionUsuario(
-            JFrame propietario,
-            IControlConfigurarUsuario controlador,
-            IModeloCliente modelo) {
-
+    public VistaConfiguracionUsuario(JFrame propietario, IControlConfigurarUsuario controlador, IModeloCliente modelo) {
         super(propietario, "Configurar usuario", false);
-
         this.controlador = Objects.requireNonNull(controlador);
         this.modelo = Objects.requireNonNull(modelo);
 
@@ -88,7 +89,7 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
             );
         }
 
-        colorSeleccionado = jugador.getColor();
+        colorSeleccionado = jugador.getColorPersonalizado();
 
         avatarSeleccionado =
                 CatalogoAvatares.esValido(jugador.getAvatar())
@@ -104,16 +105,11 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
         setResizable(false);
 
         JPanel principal = new JPanel();
-        principal.setLayout(
-                new BoxLayout(principal, BoxLayout.Y_AXIS)
-        );
-
+        principal.setLayout(new BoxLayout(principal, BoxLayout.Y_AXIS));
         principal.setBackground(fondo);
         principal.setBorder(new EmptyBorder(20, 25, 20, 25));
 
-        JLabel titulo = crearEtiqueta(
-                "CONFIGURAR USUARIO", 24
-        );
+        JLabel titulo = crearEtiqueta("CONFIGURAR USUARIO", 24);
 
         titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
@@ -143,9 +139,266 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
 
         principal.add(crearPanelBotones());
 
-        setContentPane(principal);
-        setSize(560, 650);
+        JTabbedPane pestanas = new JTabbedPane();
+
+        pestanas.setFont(new Font("Arial", Font.BOLD, 14));
+        pestanas.addTab("Mi usuario", principal);
+        pestanas.addTab("Preferencias visuales", crearPanelPreferenciasVisuales());
+        pestanas.addChangeListener(e -> {
+            if (pestanas.getSelectedIndex() == 1) {
+                actualizarJugadoresPreferencias();
+                actualizarPreferenciasVisuales();
+            }
+        });
+        setContentPane(pestanas);
+        setSize(600, 780);
         setLocationRelativeTo(getOwner());
+    }
+
+    private JPanel crearPanelPreferenciasVisuales() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(fondo);
+        panel.setBorder(new EmptyBorder(20, 25, 20, 25));
+        JLabel titulo = crearEtiqueta("PREFERENCIAS VISUALES", 22);
+        titulo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(titulo);
+        panel.add(Box.createVerticalStrut(15));
+
+        JLabel descripcion = crearEtiqueta(
+                "<html><center>"
+                        + "Personaliza cómo deseas ver a los demás jugadores."
+                        + "<br>Los cambios solo afectan tu pantalla."
+                        + "</center></html>",
+                13
+        );
+
+        descripcion.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(descripcion);
+        panel.add(Box.createVerticalStrut(25));
+        panel.add(crearEtiqueta("Selecciona un jugador", 16));
+        panel.add(Box.createVerticalStrut(8));
+        cmbJugadores.setFont(new Font("Arial", Font.PLAIN, 16));
+        cmbJugadores.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+
+        cmbJugadores.setRenderer(
+                new DefaultListCellRenderer() {
+                    @Override
+                    public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean seleccionado, boolean tieneFoco) {
+                        super.getListCellRendererComponent(
+                                lista,
+                                valor,
+                                indice,
+                                seleccionado,
+                                tieneFoco
+                        );
+                        if (valor instanceof JugadorDTO jugador) {
+                            setText(jugador.getNombre());
+                        }
+                        return this;
+                    }
+                });
+
+        cmbJugadores.addActionListener(e -> {
+            if (!actualizandoJugadores) {
+                lblEstadoPreferencias.setText(" ");
+                actualizarPreferenciasVisuales();
+            }
+        });
+        panel.add(cmbJugadores);
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(crearVistaPreviaPreferencia());
+        panel.add(Box.createVerticalStrut(20));
+        panel.add(crearEtiqueta("Selecciona un color", 16));
+        panel.add(Box.createVerticalStrut(10));
+        panel.add(crearPanelColoresPreferencias());
+        panel.add(Box.createVerticalStrut(20));
+        lblEstadoPreferencias.setForeground(Color.WHITE);
+        lblEstadoPreferencias.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(lblEstadoPreferencias);
+        panel.add(Box.createVerticalStrut(15));
+        JPanel acciones = new JPanel(new GridLayout(1, 2, 10, 0));
+        acciones.setOpaque(false);
+        acciones.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
+        btnEliminarPreferencia.addActionListener(e -> eliminarPreferenciaSeleccionada());
+        btnRestablecerPreferencias.addActionListener(e -> restablecerPreferencias());
+        acciones.add(btnEliminarPreferencia);
+        acciones.add(btnRestablecerPreferencias);
+        panel.add(acciones);
+        panel.add(Box.createVerticalGlue());
+        JButton btnCerrar = Estilo.crearBoton("Cerrar", new Color(71, 85, 105), 14);
+        btnCerrar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnCerrar.addActionListener(e -> dispose());
+        panel.add(btnCerrar);
+        return panel;
+    }
+
+    private JPanel crearVistaPreviaPreferencia() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBackground(fondoPanel);
+        panel.setBorder(new EmptyBorder(15, 15, 15, 15));
+        lblAvatarPreferencia.setPreferredSize(new Dimension(100, 100));
+        lblAvatarPreferencia.setMinimumSize(new Dimension(100, 100));
+        lblAvatarPreferencia.setMaximumSize(new Dimension(100, 100));
+        lblAvatarPreferencia.setOpaque(true);
+        lblAvatarPreferencia.setHorizontalAlignment(SwingConstants.CENTER);
+        lblAvatarPreferencia.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblNombrePreferencia.setForeground(Color.WHITE);
+        lblNombrePreferencia.setFont(new Font("Arial", Font.BOLD, 20));
+        lblNombrePreferencia.setAlignmentX(Component.CENTER_ALIGNMENT);
+        lblColorPreferencia.setForeground(Color.WHITE);
+        lblColorPreferencia.setFont(new Font("Arial", Font.PLAIN, 14));
+        lblColorPreferencia.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(lblAvatarPreferencia);
+        panel.add(Box.createVerticalStrut(8));
+        panel.add(lblNombrePreferencia);
+        panel.add(Box.createVerticalStrut(5));
+        panel.add(lblColorPreferencia);
+        return panel;
+    }
+
+    private JPanel crearPanelColoresPreferencias() {
+        JPanel panel = new JPanel(new GridLayout(2, 4, 10, 10));
+        panel.setOpaque(false);
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
+        for (ColorJugador color : CatalogoColores.obtenerColoresPreferencias()) {
+            JButton boton = new JButton(color.name());
+            boton.setPreferredSize(new Dimension(100, 60));
+            boton.setBackground(obtenerColorAWT(color));
+            boton.setForeground(Color.WHITE);
+            boton.setFocusPainted(false);
+            boton.setFont(new Font("Arial", Font.BOLD, 12));
+            boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            boton.addActionListener(e -> asignarPreferenciaSeleccionada(color));
+            botonesPreferencias.put(color, boton);
+            panel.add(boton);
+        }
+        return panel;
+    }
+
+    private void actualizarJugadoresPreferencias() {
+        JugadorDTO anterior = (JugadorDTO) cmbJugadores.getSelectedItem();
+        Long idAnterior = anterior != null ? anterior.getIdJugador() : null;
+        actualizandoJugadores = true;
+        try {
+            cmbJugadores.removeAllItems();
+            for (JugadorDTO jugador : modelo.getJugadores()) {
+                if (!Objects.equals(jugador.getIdJugador(), modelo.getIdJugadorLocal())) {
+                    cmbJugadores.addItem(jugador);
+                    if (Objects.equals(jugador.getIdJugador(), idAnterior)) {
+                        cmbJugadores.setSelectedItem(jugador);
+                    }
+                }
+            }
+
+        } finally {
+            actualizandoJugadores = false;
+        }
+        actualizarPreferenciasVisuales();
+    }
+
+    private void actualizarPreferenciasVisuales() {
+        JugadorDTO jugador = (JugadorDTO) cmbJugadores.getSelectedItem();
+        boolean disponible = jugador != null && !solicitudPendiente && modelo.getEstadoConexion() == EstadoConexion.EN_SALA;
+        cmbJugadores.setEnabled(disponible);
+        btnRestablecerPreferencias.setEnabled(!solicitudPendiente && modelo.getEstadoConexion() == EstadoConexion.EN_SALA && !modelo.getPreferenciasVisuales().isEmpty());
+        if (jugador == null) {
+            lblNombrePreferencia.setText("No hay otros jugadores");
+            lblColorPreferencia.setText(" ");
+            lblAvatarPreferencia.setIcon(null);
+            lblAvatarPreferencia.setBackground(fondoPanel);
+            botonesPreferencias.forEach((color, boton) -> {
+                boton.setEnabled(false);
+                boton.setText(color.name());
+            });
+            btnEliminarPreferencia.setEnabled(false);
+            return;
+        }
+        Long idJugador = jugador.getIdJugador();
+        ColorJugador colorVisual = modelo.obtenerColorVisual(idJugador);
+        boolean tienePreferencia = modelo.getPreferenciasVisuales().containsKey(idJugador);
+        lblNombrePreferencia.setText(jugador.getNombre());
+        lblAvatarPreferencia.setIcon(cargarAvatar(jugador.getAvatar(), 85));
+        lblAvatarPreferencia.setBackground(obtenerColorAWT(colorVisual));
+        lblColorPreferencia.setText(
+                colorVisual != null
+                        ? colorVisual.name()
+                        + (tienePreferencia
+                        ? " (Personalizado)"
+                        : " (Original)")
+                        : "Sin color"
+        );
+        btnEliminarPreferencia.setEnabled(disponible && tienePreferencia);
+        botonesPreferencias.forEach((color, boton) -> {
+            boolean ocupado = modelo.estaColorVisualOcupado(idJugador, color);
+            boolean seleccionado = color == colorVisual;
+            String estado;
+            if (ocupado) {
+                estado = "Ocupado";
+            } else if (seleccionado) {
+                estado = "Elegido";
+            } else {
+                estado = "Disponible";
+            }
+            boton.setText(
+                    "<html><center>"
+                            + color.name()
+                            + "<br>"
+                            + estado
+                            + "</center></html>"
+            );
+            boton.setEnabled(disponible && !ocupado);
+            boton.setBackground(ocupado ? obtenerColorAWT(color).darker() : obtenerColorAWT(color));
+            boton.setBorder(BorderFactory.createLineBorder(seleccionado ? Color.WHITE : fondoPanel, seleccionado ? 3 : 1));
+        });
+    }
+
+    private void asignarPreferenciaSeleccionada(ColorJugador color) {
+        JugadorDTO jugador = (JugadorDTO) cmbJugadores.getSelectedItem();
+        if (jugador == null || solicitudPendiente || modelo.getEstadoConexion() != EstadoConexion.EN_SALA) {
+            return;
+        }
+        try {
+            controlador.asignarPreferenciaVisual(jugador.getIdJugador(), color);
+            mostrarEstadoPreferencias("Preferencia aplicada correctamente.", false);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            mostrarEstadoPreferencias(e.getMessage(), true);
+        }
+    }
+
+    private void eliminarPreferenciaSeleccionada() {
+        JugadorDTO jugador = (JugadorDTO) cmbJugadores.getSelectedItem();
+        if (jugador == null || solicitudPendiente || modelo.getEstadoConexion() != EstadoConexion.EN_SALA) {
+            return;
+        }
+        try {
+            controlador.eliminarPreferenciaVisual(jugador.getIdJugador());
+            mostrarEstadoPreferencias("Preferencia eliminada correctamente.", false);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            mostrarEstadoPreferencias(e.getMessage(), true);
+        }
+    }
+
+    private void restablecerPreferencias() {
+        if (solicitudPendiente || modelo.getEstadoConexion() != EstadoConexion.EN_SALA) {
+            return;
+        }
+        int respuesta = JOptionPane.showConfirmDialog(this,
+                "¿Deseas restablecer todas las "
+                        + "preferencias visuales?",
+                "Restablecer preferencias",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (respuesta == JOptionPane.YES_OPTION) {
+            controlador.limpiarPreferenciasVisuales();
+            mostrarEstadoPreferencias("Preferencias restablecidas.", false);
+        }
+    }
+
+    private void mostrarEstadoPreferencias(String mensaje, boolean error) {
+        lblEstadoPreferencias.setForeground(error ? new Color(248, 113, 113) : new Color(74, 222, 128));
+        lblEstadoPreferencias.setText(mensaje);
     }
 
     private JPanel crearPanelVistaPrevia() {
@@ -201,9 +454,10 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
             colocarAvatar(boton, avatar, 55);
 
             boton.addActionListener(e -> {
-
-                avatarSeleccionado = avatar;
-                actualizarSeleccion();
+                if (!estaAvatarOcupado(avatar)) {
+                    avatarSeleccionado = avatar;
+                    actualizarSeleccion();
+                }
             });
 
             botonesAvatares.put(avatar, boton);
@@ -214,35 +468,26 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
     }
 
     private JPanel crearPanelColores() {
-
-        JPanel panel = new JPanel(new GridLayout(1, 4, 10, 10));
+        JPanel panel = new JPanel(new GridLayout(2, 4, 10, 10));
         panel.setOpaque(false);
-
-        for (ColorJugador color :
-                CatalogoColores.obtenerColoresTablero()) {
-
+        for (ColorJugador color : CatalogoColores.obtenerColoresPersonalizables()) {
             JButton boton = new JButton();
-
-            boton.setPreferredSize(new Dimension(100, 65));
+            boton.setPreferredSize(new Dimension(100, 55));
             boton.setBackground(obtenerColorAWT(color));
             boton.setForeground(Color.WHITE);
             boton.setFocusPainted(false);
-
             boton.setFont(new Font("Arial", Font.BOLD, 12));
+            boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
             boton.addActionListener(e -> {
-
                 if (!estaColorOcupado(color)) {
-
                     colorSeleccionado = color;
                     actualizarSeleccion();
                 }
             });
-
             botonesColores.put(color, boton);
             panel.add(boton);
         }
-
         return panel;
     }
 
@@ -264,7 +509,17 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
     }
 
     private boolean estaColorOcupado(ColorJugador color) {
+        return modelo.getJugadores()
+                .stream()
+                .anyMatch(jugador ->
+                        !Objects.equals(
+                                jugador.getIdJugador(),
+                                modelo.getIdJugadorLocal()
+                        ) && jugador.getColorPersonalizado() == color
+                );
+    }
 
+    private boolean estaAvatarOcupado(String avatar) {
         return modelo.getJugadores()
                 .stream()
                 .anyMatch(jugador ->
@@ -272,45 +527,55 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
                                 jugador.getIdJugador(),
                                 modelo.getIdJugadorLocal()
                         )
-                                && jugador.getColor() == color
+                                && Objects.equals(
+                                jugador.getAvatar(),
+                                avatar
+                        )
                 );
     }
 
     private void actualizarSeleccion() {
-
         actualizarAvatares();
         actualizarColores();
         actualizarVistaPrevia();
-
         btnGuardar.setEnabled(
                 !solicitudPendiente
                         && modelo.getEstadoConexion()
                         == EstadoConexion.EN_SALA
-                        && colorSeleccionado != null
+                        && CatalogoColores.esColorPersonalizable(
+                        colorSeleccionado
+                )
                         && !estaColorOcupado(colorSeleccionado)
                         && CatalogoAvatares.esValido(
                         avatarSeleccionado
                 )
+                        && !estaAvatarOcupado(avatarSeleccionado)
         );
+        actualizarPreferenciasVisuales();
     }
 
     private void actualizarAvatares() {
-
         botonesAvatares.forEach((avatar, boton) -> {
-
-            boolean seleccionado =
-                    Objects.equals(avatar, avatarSeleccionado);
-
-            boton.setBorder(
-                    BorderFactory.createLineBorder(
-                            seleccionado
-                                    ? new Color(96, 165, 250)
-                                    : new Color(71, 85, 105),
-                            seleccionado ? 3 : 1
+            boolean ocupado = estaAvatarOcupado(avatar);
+            boolean seleccionado = Objects.equals(avatar, avatarSeleccionado);
+            boton.setBorder(BorderFactory.createLineBorder(
+                    ocupado
+                            ? new Color(220, 38, 38)
+                            : seleccionado
+                            ? new Color(96, 165, 250)
+                            : new Color(71, 85, 105),
+                            seleccionado || ocupado ? 3 : 1
                     )
             );
-
-            boton.setEnabled(!solicitudPendiente);
+            boton.setEnabled(!ocupado && !solicitudPendiente);
+            boton.setBackground(ocupado ? new Color(60, 60, 60) : fondoPanel);
+            boton.setToolTipText(
+                    ocupado
+                            ? "Avatar ocupado"
+                            : seleccionado
+                            ? "Avatar seleccionado"
+                            : "Avatar disponible"
+            );
         });
     }
 
@@ -366,15 +631,28 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
     }
 
     private void guardarCambios() {
-        if (solicitudPendiente) {
-            return;
+        if (solicitudPendiente) {return;
         }
         if (modelo.getEstadoConexion() != EstadoConexion.EN_SALA) {
             mostrarError("La sala ya no está disponible.");
             return;
         }
+        if (!CatalogoColores.esColorPersonalizable(colorSeleccionado)) {
+            mostrarError("Selecciona un color válido.");
+            return;
+        }
+
         if (estaColorOcupado(colorSeleccionado)) {
             mostrarError("El color seleccionado está ocupado.");
+            actualizarSeleccion();
+            return;
+        }
+        if (!CatalogoAvatares.esValido(avatarSeleccionado)) {
+            mostrarError("Selecciona un avatar válido.");
+            return;
+        }
+        if (estaAvatarOcupado(avatarSeleccionado)) {
+            mostrarError("El avatar seleccionado está ocupado.");
             actualizarSeleccion();
             return;
         }
@@ -384,7 +662,6 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
         actualizarSeleccion();
         try {
             controlador.solicitarConfigurarUsuario(colorSeleccionado, avatarSeleccionado);
-
         } catch (RuntimeException e) {
             solicitudPendiente = false;
             mostrarError("No se pudo enviar la configuración.");
@@ -422,6 +699,7 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
 
                 } else {
                     actualizarSeleccion();
+                    actualizarJugadoresPreferencias();
                 }
             }
 
@@ -431,7 +709,12 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
                 actualizarSeleccion();
             }
 
-            case SALA_ACTUALIZADA -> actualizarSeleccion();
+            case PREFERENCIAS_ACTUALIZADAS -> actualizarPreferenciasVisuales();
+
+            case SALA_ACTUALIZADA -> {
+                actualizarSeleccion();
+                actualizarJugadoresPreferencias();
+            }
 
             case PARTIDA_INICIADA -> dispose();
 
@@ -474,6 +757,10 @@ public class VistaConfiguracionUsuario extends JDialog implements IObservador {
             case AZUL -> new Color(37, 99, 235);
             case AMARILLO -> new Color(202, 138, 4);
             case VERDE -> new Color(22, 163, 74);
+            case NARANJA -> new Color(249, 115, 22);
+            case MENTA -> new Color(45, 190, 150);
+            case MORADO -> new Color(147, 51, 234);
+            case ROSA -> new Color(236, 72, 153);
 
             default -> Color.GRAY;
         };

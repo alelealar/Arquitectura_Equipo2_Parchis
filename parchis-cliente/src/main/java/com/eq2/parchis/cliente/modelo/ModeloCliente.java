@@ -1,6 +1,8 @@
 package com.eq2.parchis.cliente.modelo;
 
+import com.eq2.parchis.comunes.catalogos.CatalogoColores;
 import com.eq2.parchis.comunes.dtos.*;
+import com.eq2.parchis.comunes.enums.ColorJugador;
 import com.eq2.parchis.comunes.enums.TipoActualizacionModelo;
 
 import java.util.ArrayList;
@@ -52,6 +54,7 @@ public class ModeloCliente implements IModeloCliente {
     private PartidaFinalizadaDTO resultadoFinalPartida;
 
     private static final int MIN_JUGADORES = 2;
+    private final Map<Long, ColorJugador> preferenciasVisuales = new LinkedHashMap<>();
 
     public ModeloCliente(Long idPartida, Long idJugadorLocal, Long idJugadorActual) {
         this.idPartida = Objects.requireNonNull(idPartida);
@@ -234,6 +237,9 @@ public class ModeloCliente implements IModeloCliente {
         if (sala == null) {
             return;
         }
+        if (!Objects.equals(idPartida, sala.getIdPartida())) {
+            preferenciasVisuales.clear();
+        }
         idPartida = sala.getIdPartida();
         if (sala.getJugadorLocal() != null) {
             idJugadorLocal = sala.getJugadorLocal().getIdJugador();
@@ -248,7 +254,11 @@ public class ModeloCliente implements IModeloCliente {
         if (sala.getJugadores() != null) {
             jugadores.addAll(sala.getJugadores());
         }
+        preferenciasVisuales.keySet().removeIf(id ->
+                jugadores.stream().noneMatch(j -> Objects.equals(j.getIdJugador(), id))
+        );
         estadoConexion = EstadoConexion.EN_SALA;
+        reconciliarPreferenciasVisuales();
         notificarObservers(TipoActualizacionModelo.SALA_ACTUALIZADA);
     }
 
@@ -464,6 +474,7 @@ public class ModeloCliente implements IModeloCliente {
         }
 
         ultimoUsuarioConfigurado = dto;
+        reconciliarPreferenciasVisuales();
         notificarObservers(TipoActualizacionModelo.USUARIO_CONFIGURADO);
     }
 
@@ -489,9 +500,132 @@ public class ModeloCliente implements IModeloCliente {
         return errorConfiguracionUsuario;
     }
 
+
+    /**
+     * Obtiene el color con el que debe visualizarse
+     * un jugador en el cliente local.
+     */
+    @Override
+    public ColorJugador obtenerColorVisual(Long idJugador) {
+        JugadorDTO jugador = jugadores.stream()
+                .filter(j ->
+                        Objects.equals(j.getIdJugador(), idJugador)
+                )
+                .findFirst()
+                .orElse(null);
+
+        if (jugador == null) {
+            return null;
+        }
+        if (Objects.equals(idJugador, idJugadorLocal)) {
+            return jugador.getColorPersonalizado();
+        }
+        return preferenciasVisuales.getOrDefault(idJugador, jugador.getColorPersonalizado());
+    }
+
+    /**
+     * Comprueba si un color ya está siendo utilizado
+     * por otro jugador en la pantalla local.
+     */
+    @Override
+    public boolean estaColorVisualOcupado(Long idJugador, ColorJugador color) {
+        if (color == null) {
+            return false;
+        }
+        return jugadores.stream()
+                .filter(j ->
+                        !Objects.equals(j.getIdJugador(), idJugador)
+                )
+                .anyMatch(j -> obtenerColorVisual(j.getIdJugador()) == color);
+    }
+
+    /**
+     * Asigna una preferencia visual a otro jugador.
+     *
+     * Esta modificación solamente afecta al cliente local.
+     */
+    @Override
+    public void asignarPreferenciaVisual(Long idJugador, ColorJugador color) {
+        if (idJugador == null) {
+            throw new IllegalArgumentException("Debes seleccionar un jugador.");
+        }
+        if (Objects.equals(idJugador, idJugadorLocal)) {
+            throw new IllegalArgumentException("No puedes asignarte una preferencia visual.");
+        }
+        boolean jugadorExiste = jugadores.stream()
+                .anyMatch(j ->
+                        Objects.equals(j.getIdJugador(), idJugador)
+                );
+
+        if (!jugadorExiste) {
+            throw new IllegalArgumentException("El jugador no pertenece a la partida.");
+        }
+        if (!CatalogoColores.esColorPreferencia(color)) {
+            throw new IllegalArgumentException("El color seleccionado no es válido.");
+        }
+        if (estaColorVisualOcupado(idJugador, color)) {
+            throw new IllegalStateException("El color ya está ocupado en tu pantalla.");
+        }
+        preferenciasVisuales.put(idJugador, color);
+        notificarObservers(TipoActualizacionModelo.PREFERENCIAS_ACTUALIZADAS);
+    }
+
+    /**
+     * Elimina la preferencia visual de un jugador.
+     */
+    @Override
+    public void eliminarPreferenciaVisual(Long idJugador) {
+        if (!preferenciasVisuales.containsKey(idJugador)) {
+            return;
+        }
+        JugadorDTO jugador = jugadores.stream()
+                .filter(j ->
+                        Objects.equals(j.getIdJugador(), idJugador)
+                ).findFirst()
+                .orElse(null);
+        if (jugador != null && estaColorVisualOcupado(idJugador, jugador.getColorPersonalizado())) {
+            throw new IllegalStateException("El color original está ocupado " + "por otra preferencia visual.");
+        }
+        preferenciasVisuales.remove(idJugador);
+        notificarObservers(TipoActualizacionModelo.PREFERENCIAS_ACTUALIZADAS);
+    }
+
+    /**
+     * Restablece todas las preferencias visuales.
+     */
+    @Override
+    public void limpiarPreferenciasVisuales() {
+        if (preferenciasVisuales.isEmpty()) {
+            return;
+        }
+        preferenciasVisuales.clear();
+        notificarObservers(TipoActualizacionModelo.PREFERENCIAS_ACTUALIZADAS);
+    }
+
+    /**
+     * Devuelve una copia de las preferencias visuales.
+     */
+    @Override
+    public Map<Long, ColorJugador> getPreferenciasVisuales() {
+        return Map.copyOf(preferenciasVisuales);
+    }
+
     private void registrarFicha(FichaDTO ficha) {
         if (ficha != null) {
             fichas.put(ficha.getIdFicha(), ficha);
         }
+    }
+
+    private void reconciliarPreferenciasVisuales() {
+        boolean hayConflictos;
+        do {
+            hayConflictos = preferenciasVisuales.entrySet().removeIf(
+                    preferencia ->
+                            estaColorVisualOcupado(
+                                    preferencia.getKey(),
+                                    preferencia.getValue()
+                            )
+                    );
+        } while (hayConflictos);
     }
 }

@@ -37,6 +37,7 @@ public class ClienteMain {
             VistaSala vistaSala = new VistaSala(controlConexion, modelo, controlConfiguracionUsuario);
             NavegadorVistas navegador = new NavegadorVistas(modelo, controlPartida, vistaSala);
             navegador.setControlConexion(controlConexion);
+            navegador.setControlConfigurarUsuario(controlConfiguracionUsuario);
             VentanaPrincipal ventanaPrincipal = new VentanaPrincipal(controlConexion, vistaSala);
             ventanaPrincipal.setVisible(true);
         });

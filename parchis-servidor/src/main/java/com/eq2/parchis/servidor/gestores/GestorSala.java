@@ -1,6 +1,7 @@
 package com.eq2.parchis.servidor.gestores;
 
 import com.eq2.parchis.comunes.catalogos.CatalogoAvatares;
+import com.eq2.parchis.comunes.catalogos.CatalogoColores;
 import com.eq2.parchis.comunes.dtos.JugadorDTO;
 import com.eq2.parchis.comunes.dtos.ConfiguracionPartidaDTO;
 import com.eq2.parchis.comunes.dtos.PartidaIniciadaDTO;
@@ -120,6 +121,43 @@ public class GestorSala implements IGestorSala {
         return inicio;
     }
 
+    private ColorJugador siguienteColorPersonalizado(ColorJugador colorLogico) {
+        boolean ocupado = partida.getJugadores()
+                .stream()
+                .anyMatch(j -> j.getColorPersonalizado() == colorLogico);
+
+        if (!ocupado) {
+            return colorLogico;
+        }
+
+        return CatalogoColores.obtenerColoresPersonalizables().stream()
+                .filter(color ->
+                        partida.getJugadores()
+                                .stream()
+                                .noneMatch(j -> j.getColorPersonalizado() == color)
+                )
+                .findFirst()
+                .orElseThrow(() ->
+                        new IllegalStateException("No hay colores disponibles.")
+                );
+    }
+
+    private String siguienteAvatar() {
+        return CatalogoAvatares.obtenerAvatares()
+                .stream()
+                .filter(avatar ->
+                        partida.getJugadores()
+                                .stream()
+                                .noneMatch(j ->
+                                        Objects.equals(j.getAvatar(), avatar)
+                                )
+                )
+                .findFirst()
+                .orElseThrow(() ->
+                        new IllegalStateException("No hay avatares disponibles.")
+                );
+    }
+
     private ResultadoInicio ejecutarInicioInterno() {
         if (partida.getJugadores().size() < MIN_JUGADORES) {
             throw new IllegalStateException("Se requieren al menos 2 jugadores para iniciar la partida.");
@@ -168,6 +206,6 @@ public class GestorSala implements IGestorSala {
     }
 
     private JugadorDTO convertir(Jugador jugador) {
-        return new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), jugador.getColor(), jugador.getAvatar());
+        return new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), jugador.getColor(), jugador.getAvatar(), jugador.getColorPersonalizado());
     }
 }

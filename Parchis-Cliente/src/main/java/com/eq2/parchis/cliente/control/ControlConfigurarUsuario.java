@@ -10,9 +10,8 @@ import javax.swing.SwingUtilities;
 import java.util.Objects;
 
 /**
- * Comunica las acciones de configuración del usuario
- * con el servidor y el modelo del cliente.
- *
+ * Gestiona la configuración del usuario y sus
+ * preferencias visuales locales.
  */
 public class ControlConfigurarUsuario implements IControlConfigurarUsuario {
 
@@ -24,26 +23,61 @@ public class ControlConfigurarUsuario implements IControlConfigurarUsuario {
         this.bus = Objects.requireNonNull(bus);
     }
 
+    /**
+     * Solicita al servidor modificar el color
+     * personalizado y avatar del jugador.
+     */
     @Override
     public void solicitarConfigurarUsuario(ColorJugador color, String avatar) {
-        SolicitudConfigurarUsuarioDTO dto = new SolicitudConfigurarUsuarioDTO(
-                modelo.getIdPartida(),
-                color,
-                avatar
-        );
+        SolicitudConfigurarUsuarioDTO dto = new SolicitudConfigurarUsuarioDTO(modelo.getIdPartida(), color, avatar);
         bus.publicar(new SolicitarConfigurarUsuarioEvento(dto));
     }
 
+    /**
+     * Procesa una configuración aceptada por el servidor.
+     */
     @Override
     public void procesarUsuarioConfigurado(UsuarioConfiguradoDTO dto) {
         ejecutarEnEDT(() -> modelo.actualizarUsuarioConfigurado(dto));
     }
 
+    /**
+     * Procesa una configuración rechazada por el servidor.
+     */
     @Override
     public void procesarConfiguracionUsuarioRechazada(ConfiguracionUsuarioRechazadaDTO dto) {
         ejecutarEnEDT(() -> modelo.registrarConfiguracionUsuarioRechazada(dto));
     }
 
+    /**
+     * Asigna un color visual a otro jugador.
+     *
+     * La modificación solamente afecta al cliente local.
+     */
+    @Override
+    public void asignarPreferenciaVisual(Long idJugador, ColorJugador color) {
+        modelo.asignarPreferenciaVisual(idJugador, color);
+    }
+
+    /**
+     * Elimina la preferencia visual de un jugador.
+     */
+    @Override
+    public void eliminarPreferenciaVisual(Long idJugador) {
+        modelo.eliminarPreferenciaVisual(idJugador);
+    }
+
+    /**
+     * Restablece todas las preferencias visuales.
+     */
+    @Override
+    public void limpiarPreferenciasVisuales() {
+        modelo.limpiarPreferenciasVisuales();
+    }
+
+    /**
+     * Ejecuta una acción en el hilo de eventos de Swing.
+     */
     private void ejecutarEnEDT(Runnable accion) {
         if (SwingUtilities.isEventDispatchThread()) {
             accion.run();

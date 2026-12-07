@@ -1,6 +1,7 @@
 package com.eq2.parchis.cliente.vista;
 
 import com.eq2.parchis.cliente.control.IControlConexion;
+import com.eq2.parchis.cliente.control.IControlConfigurarUsuario;
 import com.eq2.parchis.cliente.control.IControlInicioPartida;
 import com.eq2.parchis.cliente.control.IControlPartida;
 import com.eq2.parchis.cliente.modelo.EstadoConexion;
@@ -19,7 +20,7 @@ public class NavegadorVistas implements IObservador {
     private final VistaSala vistaSala;
     private IControlConexion controlConexion;
     private IControlInicioPartida controlInicioPartida;
-
+    private IControlConfigurarUsuario controlConfigurarUsuario;
     private VistaJuego vistaJuego;
 
     public NavegadorVistas(IModeloCliente modelo, IControlPartida controlPartida) {
@@ -62,6 +63,7 @@ public class NavegadorVistas implements IObservador {
         } else if (controlConexion != null) {
             vistaJuego.setControlConexion(controlConexion);
         }
+        vistaJuego.setControlConfigurarUsuario(controlConfigurarUsuario);
         return vistaJuego;
     }
 
@@ -90,6 +92,13 @@ public class NavegadorVistas implements IObservador {
 
     public IControlInicioPartida getControlInicioPartida() {
         return controlInicioPartida;
+    }
+
+    public void setControlConfigurarUsuario(IControlConfigurarUsuario controlConfigurarUsuario) {
+        this.controlConfigurarUsuario = controlConfigurarUsuario;
+        if (vistaJuego != null) {
+            vistaJuego.setControlConfigurarUsuario(controlConfigurarUsuario);
+        }
     }
 
     @Override
